@@ -281,3 +281,13 @@ button:disabled {
   margin-top: 8px;
   color: var(--text-muted);
 }
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 0.85rem;
+}
+
+.info-row span:first-child {
+  color: var(--text-muted);
+}

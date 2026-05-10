@@ -16,13 +16,13 @@ const Lobby = ({ roomData, sendAction, username }) => {
 
       <div className="player-list">
         {roomData.players.map((player) => {
-          const isMe = player.username === username;
+          const isMe = player.id === username;
           const isHost = player.id === roomData.host;
 
           return (
             <div key={player.id} className={`player-item ${isMe ? "player-me" : ""}`}>
               {isHost && <span>👑</span>}
-              <span className="player-name">{isMe ? `› ${player.username} ‹` : player.username}</span>
+              <span className="player-name">{isMe ? `› ${player.id} ‹` : player.id}</span>
               {!player.connected && <span className="player-offline">⚠️ offline</span>}
             </div>
           );

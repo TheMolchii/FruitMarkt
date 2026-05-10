@@ -1,71 +1,69 @@
 import { useState, useRef, useEffect } from "react";
 import { Toast } from "primereact/toast";
 import { CHIPS } from "./constants";
-import { DndContext } from '@dnd-kit/core';
-import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { DndContext } from "@dnd-kit/core";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 
-const Chip = ({ wert }) => {
- const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: `chip-${wert}` });
+const Chip = ({ wert, count }) => {
+  const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: `chip-${wert}` });
   const style = {
     transform: transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
     width: 60,
     height: 60,
-    borderRadius: '50%',
-    border: '3px solid black',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontWeight: 'bold',
-    cursor: 'grab',
-    userSelect: 'none',
-    background: '#7c3aed',
+    borderRadius: "50%",
+    border: "3px solid black",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontWeight: "bold",
+    cursor: "grab",
+    userSelect: "none",
+    background: "#7c3aed",
   };
   return (
-    <div ref={setNodeRef} style={style} {...listeners} {...attributes}>
-      {wert}
+    <div style={{ position: "relative", display: "inline-block" }}>
+      <div ref={setNodeRef} style={style} {...listeners} {...attributes}>
+        {wert}
+      </div>
+      <span style={{ position: "absolute", top: -6, right: -6, background: "red", borderRadius: "50%", fontSize: 10, padding: "1px 4px" }}>{count}</span>
     </div>
   );
 };
 
 const Einsatzbereich = () => {
-  const { setNodeRef, isOver } = useDroppable({ id: 'einsatz' });
+  const { setNodeRef, isOver } = useDroppable({ id: "einsatz" });
   return (
-    <div ref={setNodeRef} style={{ background: isOver ? 'green' : 'gray' }}>
-      <br/>
+    <div ref={setNodeRef} style={{ background: isOver ? "green" : "gray" }}>
+      <br />
       Chip hier ablegen
-      <br/>
-      <br/>
+      <br />
+      <br />
     </div>
   );
 };
+
+const Row = ({ label, value }) => (
+  <div className="info-row">
+    <span>{label}</span>
+    <span>{value}</span>
+  </div>
+);
 
 const GameView = ({ roomData, socket, sendAction, message, username }) => {
   const toast = useRef(null);
   const myPlayer = roomData?.players.find((p) => p.id === username);
   const [statusText, setStatusText] = useState("");
-  const [auctionTimer,setAuctionTimer] = useState(Number);
-  const [ausgewählt, setAusgewählt] = useState([]); 
+  const [auctionTimer, setAuctionTimer] = useState(Number);
+  const [ausgewählt, setAusgewählt] = useState({});
 
   const handleDrop = (event) => {
-    const wert = event.active.id.replace('chip-', '');
-    setAusgewählt(prev => [...prev, Number(wert)]);
+    const wert = Number(event.active.id.replace("chip-", ""));
+    setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));
   };
 
-
   useEffect(() => {
-    
     const STATUS = {
       // [ARENA_PHASES.IDLE]: `⚔️ ${roomData.currentPlayer} ist am Zug ⚔️`,
-      // [ARENA_PHASES.WAITINGFORCARD]: `🃏 Warte auf Karten von ${attacker?.id} und ${defender?.id} 🃏`,
-      // [ARENA_PHASES.BEGINBATTLE]: `⚔️ ${attacker?.id} greift ${defender?.id} an! ⚔️`,
-      // [ARENA_PHASES.REVEALCARDS]: `🃏 Karten werden aufgedeckt... 🃏`,
-      // [ARENA_PHASES.ROLLDICE]: `🎲 Würfeln... 🎲`,
-      // [ARENA_PHASES.SHOWABILITY]: `✨ Fähigkeiten werden aktiviert... ✨`,
-      // [ARENA_PHASES.SHOWADVANTAGE]: `🌟 Elementarvorteile werden berechnet... 🌟`,
-      // [ARENA_PHASES.CALCULATERESULT]: `⚡ Kampfergebnis wird berechnet... ⚡`,
-      // [ARENA_PHASES.REDUCEHP]: `💥 Schaden wird verrechnet... 💥`,
-      // [ARENA_PHASES.REMOVECARD]: `🗑️ Karte wird entfernt... 🗑️`,
-      // [ARENA_PHASES.DRAWCARDS]: `🃏 Karte werden gezogen... 🃏`,
       // [ARENA_PHASES.BATTLERESULT]: `🏆 ${winner} gewinnt den Kampf! 🏆`,
     };
 
@@ -109,22 +107,18 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       <div className="opponent-grid">
         {roomData.players.map((player) => (
           <div key={player.id} className="opponent-card">
-            {player.id === roomData.host && "👑"} {player.username}
+            {player.id === roomData.host && "👑"} {player.id}
           </div>
         ))}
       </div>
-
       {/* MEINE INFOS */}
       <div className="my-info">
-        <table className="my-info-table">
-          <tbody>
-            <tr><td>Name</td><td>{roomData.host === username && "👑"} {username}</td></tr>
-            <tr><td>Timer</td><td>{auctionTimer}</td></tr>
-            <tr><td>Hand</td><td>{myPlayer?.hand?.length ?? 0} Karten</td></tr>
-            <tr><td>Karte</td><td>{roomData.currentCard?.fruitId}</td></tr>
-            <tr><td>Höchstbietender</td><td>{roomData.highestBidder}</td></tr>
-          </tbody>
-        </table>
+        <Row label="NAME" value={`${myPlayer.id} ${roomData.host === username ? "👑" : ""}`} />
+        <Row label="TIMER" value={auctionTimer} />
+        <Row label="HAND" value={`${myPlayer?.hand?.length ?? 0} Karten`} />
+        <Row label="KARTE" value={roomData.currentCard?.fruitId} />
+        <Row label="HÖCHSTBIETENDER" value={roomData.highestBidder} />
+        <Row label="BETRAG" value={roomData.highestBid} />
       </div>
       <div className="chip-bar">
         <button onClick={() => sendAction("DRAW_CARD")}>Karte ziehen</button>
@@ -134,31 +128,30 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>
         <button onClick={() => sendAction("GIVECARD", { cardWinner: roomData.highestBidder })}>An käufer</button>
       </div>
-      <div className="chip-bar"> Current
+      <div className="chip-bar">
+        BID
         {CHIPS.map((value) => (
           <button key={value} onClick={() => sendAction("BID", { offer: value })}>
             {value}
           </button>
         ))}
       </div>
-
-    <DndContext onDragEnd={handleDrop}>
-      <div className="chip-bar">
-        <Chip wert={10} />
-        <Chip wert={20} />
-        <Chip wert={50} />
-      </div>  
-      <Einsatzbereich />
-      <p>Gesamt: {ausgewählt.reduce((s, v) => s + v, 0)}</p>
-      <div className="chip-bar">
-        <button onClick={() => sendAction("BID")}>Senden</button>
-        <button onClick={() => setAusgewählt([])}>Reset</button>
-      </div>
-    </DndContext>
-
+      <DndContext onDragEnd={handleDrop}>
+        <div className="chip-bar">
+          PAYUP
+          {Object.entries(myPlayer.chips).map(([value, count]) => (
+            <Chip key={value} wert={Number(value)} count={count} />
+          ))}
+        </div>
+        <Einsatzbereich />
+        <p>Gesamt: {Object.entries(ausgewählt).reduce((s, [v, n]) => s + Number(v) * n, 0)}</p>
+        <div className="chip-bar">
+          <button onClick={() => sendAction("PAYUP", { chips: ausgewählt })}>Senden</button>
+          <button onClick={() => setAusgewählt({})}>Reset</button>
+        </div>
+      </DndContext>
       {/* HAND */}
       <div className="hand">Eigene Hand</div>
-
       {/* DEBUG */}
       <details className="debug" open>
         <summary>🔍 Debug</summary>
