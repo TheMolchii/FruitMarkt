@@ -4,8 +4,22 @@ const PHASES = {
   LOBBY: "LOBBY",
   PREPARING: "PREPARING",
   PLAYING: "PLAYING",
-  ARENA: "ARENA",
   GAME_OVER: "GAME_OVER",
 };
 
-module.exports = { PHASES };
+const MARKT_PHASE = {
+  IDLE: "IDLE",
+  DRAW_CARD: "DRAW_CARD",
+  NEG_AUCTION: "NEG_AUCTION",
+  GOLD_CARD: "GOLD_CARD",
+  AUCTION: "AUCTION",
+  POSTACTION: "POSTACTION",
+  PAYUP: "PAYUP",
+  HAGGLE: "HAGGLE",
+};
+
+const CHIPS = [0, 10, 20, 50, 100, 200, 500];
+
+const CHIPS_START = { 0: 2, 10: 2, 20: 2, 50: 0, 100: 0, 200: 0, 500: 0 };
+
+module.exports = { PHASES, MARKT_PHASE, CHIPS, CHIPS_START };

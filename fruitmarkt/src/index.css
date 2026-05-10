@@ -193,6 +193,22 @@ button:disabled {
   justify-content: center;
 }
 
+/* MY INFO TABLE */
+.my-info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.my-info-table td {
+  padding: 3px 8px;
+}
+
+.my-info-table td:first-child {
+  color: var(--text-muted);
+  width: 60px;
+}
+
 /* GEGNER GRID */
 .opponent-grid {
   display: grid;
@@ -218,6 +234,19 @@ button:disabled {
   border-radius: var(--border-radius);
   padding: 12px;
   font-weight: bold;
+}
+
+/* CHIPS */
+.chip-bar {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.chip-bar button {
+  width: auto;
+  padding: 8px 12px;
+  font-size: 0.85rem;
 }
 
 /* HAND */

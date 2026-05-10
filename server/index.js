@@ -51,7 +51,7 @@ io.on("connection", (socket) => {
         username,
         connected: true,
         hand: [],
-        chips: [],
+        chips: {},
       });
     }
 
