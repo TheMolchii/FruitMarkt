@@ -203,14 +203,15 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         <Row label="KARTE" value={roomData.currentCard?.fruitId} />
         <Row label="HÖCHSTBIETENDER" value={roomData.highestBidder} />
         <Row label="BETRAG" value={roomData.highestBid} />
+        {roomData.currentCard && (<Card key="currentCard" card={roomData.currentCard}></Card>)}
       </div>
-      {roomData.marktPhase === MARKT_PHASE.IDLE && (
+      {roomData.marktPhase === MARKT_PHASE.IDLE && roomData.currentPlayer === myPlayer.id && (
         <div className="chip-bar">
           <button onClick={() => sendAction("DRAW_CARD")}>Karte ziehen</button>
           <button onClick={() => setDialogSelPlayerV(true)}>Handeln</button>
         </div>
       )}
-      {roomData.marktPhase === MARKT_PHASE.POSTAUCTION && (
+      {roomData.marktPhase === MARKT_PHASE.POSTAUCTION && roomData.currentPlayer === myPlayer.id && (
         <div className="chip-bar">
           <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>
           <button onClick={() => sendAction("GIVECARD", { cardWinner: roomData.highestBidder })}>An käufer</button>
@@ -226,7 +227,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           ))}
         </div>
       )}
-      {(roomData.marktPhase === MARKT_PHASE.PAYUP || roomData.marktPhase === MARKT_PHASE.HAGGLE) && (
+      {((roomData.marktPhase === MARKT_PHASE.PAYUP || roomData.marktPhase === MARKT_PHASE.HAGGLE) && (roomData.chipPayer === myPlayer.id)) && (
         <DndContext onDragEnd={handleDrop}>
           <div className="chip-bar">
             PAYUP
@@ -261,7 +262,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         </div>
       </div>
       {/* DEBUG */}
-      <details className="debug" open>
+      <details className="debug">
         <summary>🔍 Debug</summary>
         <pre>{JSON.stringify(roomData, null, 2)}</pre>
       </details>
