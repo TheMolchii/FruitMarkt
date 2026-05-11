@@ -1,3 +1,17 @@
 npx nodemon index.js
 npm run dev
 
+
+Banane
+Apfel
+Erdbeere
+Kokosnuss
+
+Mango
+Ananas
+
+Drachenfrucht
+Passionsfrucht
+
+Litschi
+Cherimoya

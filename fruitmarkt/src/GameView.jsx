@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { Toast } from "primereact/toast";
-import { CHIPS } from "./constants";
+import { CHIPS, MARKT_PHASE } from "./constants";
 import { DndContext } from "@dnd-kit/core";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
+import { Dialog } from "primereact/dialog";
 
 const Chip = ({ wert, count }) => {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: `chip-${wert}` });
@@ -49,17 +50,98 @@ const Row = ({ label, value }) => (
   </div>
 );
 
+const Card = ({ card }) => (
+  <div
+    style={{
+      display: "inline-flex",
+      flexDirection: "column",
+      alignItems: "center",
+      width: 80,
+      border: card.golden ? "2px solid gold" : "2px solid #555",
+      borderRadius: 8,
+      padding: 6,
+      margin: 4,
+      background: card.golden ? "#fffbe6" : "#1e1e1e",
+      color: card.golden ? "#000" : "#fff",
+    }}
+  >
+    <span style={{ fontSize: 11, fontWeight: "bold", marginBottom: 4 }}>{card.name}</span>
+    <img src={card.golden ? `/fruits/${card.name}.png` : `/fruits/${card.name}.png`} alt={card.name} style={{ width: 60, height: 60, objectFit: "contain" }} />
+    <span style={{ fontSize: 12, marginTop: 4 }}>{card.value}</span>
+    
+  </div>
+);
+
 const GameView = ({ roomData, socket, sendAction, message, username }) => {
   const toast = useRef(null);
+  const [dialogSelPlayerVisible, setDialogSelPlayerV] = useState(false);
+  const [dialogSelCardVisible, setDialogSelCardV] = useState(false);
+  const [haggleTargetId, setHaggleTargetId] = useState();
   const myPlayer = roomData?.players.find((p) => p.id === username);
   const [statusText, setStatusText] = useState("");
   const [auctionTimer, setAuctionTimer] = useState(Number);
   const [ausgewählt, setAusgewählt] = useState({});
+  const myFruitIds = new Set(myPlayer.hand.filter((c) => !c.golden).map((c) => c.fruitId));
+  const haggelbareSpiegler = roomData.players.filter((p) => p.id !== username).filter((p) => p.hand.some((c) => !c.golden && myFruitIds.has(c.fruitId)));
+  const haggleTarget = roomData.players.find((p) => p.id === haggleTargetId);
+  const gemeinsameFrüchte = haggleTarget?.hand
+    .filter((c) => !c.golden && myFruitIds.has(c.fruitId))
+    .filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index); // Duplikate raus
+
+  useEffect(() => {
+    if (!roomData.highestBidEndsAt) {
+      setAuctionTimer(0);
+      return;
+    }
+
+    const tick = () => {
+      const timeLeft = Math.ceil((roomData.highestBidEndsAt - Date.now()) / 1000);
+      setAuctionTimer(Math.max(0, timeLeft));
+    };
+
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [roomData.highestBidEndsAt]);
 
   const handleDrop = (event) => {
     const wert = Number(event.active.id.replace("chip-", ""));
     setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));
   };
+
+  const dialogSelPlayer = (
+    <Dialog header="Spieler auswählen" visible={dialogSelPlayerVisible} onHide={() => setDialogSelPlayerV(false)}>
+      {haggelbareSpiegler.map((p) => (
+        <button
+          key={p.id}
+          onClick={() => {
+            {
+              setDialogSelPlayerV(false);
+              setHaggleTargetId(p.id);
+              setDialogSelCardV(true);
+            }
+          }}
+        >
+          {p.id}
+        </button>
+      ))}
+    </Dialog>
+  );
+  const dialogSelCard = (
+    <Dialog header="Karte auswählen" visible={dialogSelCardVisible} onHide={() => setDialogSelCardV(false)}>
+      {gemeinsameFrüchte?.map((card) => (
+        <button
+          key={card.cardId}
+          onClick={() => {
+            setDialogSelCardV(false);
+            sendAction("HAGGLE", { targetId: haggleTargetId, fruitId: card.fruitId });
+          }}
+        >
+          {card.name}
+        </button>
+      ))}
+    </Dialog>
+  );
 
   useEffect(() => {
     const STATUS = {
@@ -99,6 +181,8 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
   return (
     <div className="gameview">
       <Toast ref={toast} position="bottom-center" />
+      {dialogSelPlayer}
+      {dialogSelCard}
       {/* Status Banner */}
       <div className="status-banner">
         Raumphase:{roomData.phase} - {roomData.marktPhase}
@@ -120,38 +204,62 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         <Row label="HÖCHSTBIETENDER" value={roomData.highestBidder} />
         <Row label="BETRAG" value={roomData.highestBid} />
       </div>
-      <div className="chip-bar">
-        <button onClick={() => sendAction("DRAW_CARD")}>Karte ziehen</button>
-        <button onClick={() => sendAction("HAGGLE", { targetId: roomData.players.find((p) => p.id !== username)?.id })}>Handeln</button>
-      </div>
-      <div className="chip-bar">
-        <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>
-        <button onClick={() => sendAction("GIVECARD", { cardWinner: roomData.highestBidder })}>An käufer</button>
-      </div>
-      <div className="chip-bar">
-        BID
-        {CHIPS.map((value) => (
-          <button key={value} onClick={() => sendAction("BID", { offer: value })}>
-            {value}
-          </button>
-        ))}
-      </div>
-      <DndContext onDragEnd={handleDrop}>
+      {roomData.marktPhase === MARKT_PHASE.IDLE && (
         <div className="chip-bar">
-          PAYUP
+          <button onClick={() => sendAction("DRAW_CARD")}>Karte ziehen</button>
+          <button onClick={() => setDialogSelPlayerV(true)}>Handeln</button>
+        </div>
+      )}
+      {roomData.marktPhase === MARKT_PHASE.POSTAUCTION && (
+        <div className="chip-bar">
+          <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>
+          <button onClick={() => sendAction("GIVECARD", { cardWinner: roomData.highestBidder })}>An käufer</button>
+        </div>
+      )}
+      {roomData.marktPhase === MARKT_PHASE.AUCTION && (
+        <div className="chip-bar">
+          BID
+          {CHIPS.map((value) => (
+            <button key={value} onClick={() => sendAction("BID", { offer: value })}>
+              {value}
+            </button>
+          ))}
+        </div>
+      )}
+      {(roomData.marktPhase === MARKT_PHASE.PAYUP || roomData.marktPhase === MARKT_PHASE.HAGGLE) && (
+        <DndContext onDragEnd={handleDrop}>
+          <div className="chip-bar">
+            PAYUP
+            {Object.entries(myPlayer.chips).map(([value, count]) => (
+              <Chip key={value} wert={Number(value)} count={count} />
+            ))}
+          </div>
+          <Einsatzbereich />
+          <p>Gesamt: {Object.entries(ausgewählt).reduce((s, [v, n]) => s + Number(v) * n, 0)}</p>
+          <div className="chip-bar">
+            <button onClick={() => sendAction("SENDCHIPS", { chips: ausgewählt })}>Senden</button>
+            <button onClick={() => setAusgewählt({})}>Reset</button>
+          </div>
+        </DndContext>
+      )}
+      {roomData.marktPhase === MARKT_PHASE.HAGGLE && <div className="chip-bar">HAGGLE</div>}
+
+      {/* HAND */}
+      <div className="hand">
+        Eigene Hand
+        <div className="chip-bar">
           {Object.entries(myPlayer.chips).map(([value, count]) => (
             <Chip key={value} wert={Number(value)} count={count} />
           ))}
         </div>
-        <Einsatzbereich />
-        <p>Gesamt: {Object.entries(ausgewählt).reduce((s, [v, n]) => s + Number(v) * n, 0)}</p>
-        <div className="chip-bar">
-          <button onClick={() => sendAction("PAYUP", { chips: ausgewählt })}>Senden</button>
-          <button onClick={() => setAusgewählt({})}>Reset</button>
+        <div style={{ display: "flex", flexWrap: "wrap" }}>
+          {[...myPlayer.hand]
+            .sort((a, b) => a.fruitId - b.fruitId)
+            .map((c, index) => (
+              <Card key={`${c.cardId}-${index}`} card={c} />
+            ))}
         </div>
-      </DndContext>
-      {/* HAND */}
-      <div className="hand">Eigene Hand</div>
+      </div>
       {/* DEBUG */}
       <details className="debug" open>
         <summary>🔍 Debug</summary>

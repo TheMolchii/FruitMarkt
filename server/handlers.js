@@ -27,10 +27,10 @@ const buildDeck = () => {
   let cardId = 1;
   for (const fruit of FRUITS) {
     for (let copy = 1; copy <= 4; copy++) {
-      cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, img: fruit.img, value: fruit.value, golden: false });
+      cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: false });
     }
     if (fruit.hasGolden) {
-      cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, img: fruit.img, value: fruit.value, golden: true });
+      cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: true });
     }
   }
   return shuffle(cards);
@@ -62,6 +62,17 @@ const actionHandlers = {
     room.client.phase = PHASES.PREPARING;
     room.client.marktPhase = MARKT_PHASE.IDLE;
 
+    //Starthand zum testen
+    room.client.players[0].hand.push(room.server.deck[0]);
+    room.client.players[0].hand.push(room.server.deck[1]);
+    room.client.players[0].hand.push(room.server.deck[2]);
+    room.client.players[0].hand.push(room.server.deck[2]);
+
+    room.client.players[1].hand.push(room.server.deck[0]);
+    room.client.players[1].hand.push(room.server.deck[1]);
+    room.client.players[1].hand.push(room.server.deck[1]);
+    room.client.players[1].hand.push(room.server.deck[1]);
+
     setTimeout(() => {
       room.client.phase = PHASES.PLAYING;
       room.client.currentPlayer = room.client.players[0].id;
@@ -86,10 +97,32 @@ const actionHandlers = {
   },
 
   HAGGLE: (room, socket, payload, io) => {
+    const player = getPlayer(room, socket.id);
+    if (room.client.currentPlayer !== player.id || room.client.marktPhase !== MARKT_PHASE.IDLE) return;
+
+    //Check if booth have the same fruitId(!== Golden).
+    const buyer = room.client.players.find((p) => p.socketId === socket.id);
+    const seller = room.client.players.find((p) => p.id === payload.targetId);
+
+    const buyerHas = buyer.hand.some((f) => f.fruitId === payload.fruitId && !f.golden);
+    const sellerHas = seller.hand.some((f) => f.fruitId === payload.fruitId && !f.golden);
+
+    if (!buyerHas || !sellerHas) {
+      //Message to buyer/socket You dont have booth the same card
+      return;
+    }
+
+    //Determine Card Haggleamount: if booth have 2 of the same fruitID then 2 else 1.
+    const buyerCount = buyer.hand.filter((c) => c.fruitId === payload.fruitId && !c.golden).length;
+    const sellerCount = seller.hand.filter((c) => c.fruitId === payload.fruitId && !c.golden).length;
+
+    const haggleAmount = Math.min(buyerCount, sellerCount);
+
     room.client.marktPhase = MARKT_PHASE.HAGGLE;
     room.client.haggle = {
-      buyer: getPlayer(room, socket.id).id,
-      seller: payload.targetId,
+      buyer: { id: buyer.id, chips: {} },
+      seller: { id: seller.id, chips: {} },
+      haggleCard: { fruitId: payload.fruitId, amount: haggleAmount },
     };
   },
 
@@ -114,37 +147,101 @@ const actionHandlers = {
     room.client.marktPhase = MARKT_PHASE.PAYUP;
   },
 
-  PAYUP: (room, socket, payload, io) => {
+  SENDCHIPS: (room, socket, payload, io) => {
     const player = getPlayer(room, socket.id);
-    if (room.client.marktPhase !== MARKT_PHASE.PAYUP || room.client.cardWinner !== player.id) return;
-
     const chips = payload.chips ?? {};
     const total = Object.entries(chips).reduce((sum, [val, count]) => sum + Number(val) * count, 0);
     const hasChips = Object.entries(chips).every(([val, count]) => (player.chips[val] ?? 0) >= count);
 
-    if (total < room.client.highestBid || !hasChips) {
-      room.client.highestBidder = null;
-      room.client.highestBid = 10;
+    if (room.client.marktPhase === MARKT_PHASE.PAYUP && room.client.cardWinner === player.id) {
+      if (total < room.client.highestBid || !hasChips) {
+        room.client.highestBidder = null;
+        room.client.highestBid = 10;
+        room.client.cardWinner = null;
+        room.client.marktPhase = MARKT_PHASE.AUCTION;
+        //Sendmessage for 10 seconds to all players with the chips of the player
+        startTimer(room, MARKT_PHASE.POSTAUCTION, io, 3);
+        return;
+      }
+
+      for (const [val, count] of Object.entries(chips)) {
+        if (val === "0") continue; // 0er Chips überspringen
+        player.chips[val] -= count;
+      }
+
+      player.hand.push(room.client.currentCard);
+      room.client.currentCard = null;
       room.client.cardWinner = null;
-      room.client.marktPhase = MARKT_PHASE.AUCTION;
-      //Sendmessage for 10 seconds to all players with the chips of the player
-      startTimer(room, MARKT_PHASE.POSTAUCTION, io, 3);
-      return;
+      room.client.highestBidder = null;
+      room.client.highestBid = 0;
+
+      nextPlayer(room);
+      room.client.marktPhase = MARKT_PHASE.IDLE;
+    } else if (room.client.marktPhase === MARKT_PHASE.HAGGLE) {
+      const isBuyer = room.client.haggle.buyer.id === player.id;
+      const participant = isBuyer ? room.client.haggle.buyer : room.client.haggle.seller;
+      if (participant.id !== player.id) return; // Spieler nicht beteiligt
+      if (Object.keys(participant.chips).length > 0) {
+        // message to client: Bereits geboten.
+        return;
+      }
+
+      //Verkäufer darf nur bieten wenn Käufer gebot abgegeben hat
+      if (!isBuyer && Object.keys(room.client.haggle.buyer.chips).length === 0) {
+        //Message to client: Angebot von Käufer abwarten
+        return;
+      }
+
+      //prüfung ob genug chips:
+      if (!hasChips) {
+        //message not enough chips
+        return;
+      }
+      participant.chips = payload.chips;
+      if (Object.keys(room.client.haggle.buyer.chips).length > 0 && Object.keys(room.client.haggle.seller.chips).length > 0) {
+        // beide haben geboten
+        setTimeout(() => {
+          room.client.marktPhase = MARKT_PHASE.HAGGLEREVEAL;
+          io.to(room.client.id).emit("roomUpdate", room.client);
+          setTimeout(() => {
+            //Decide Winner
+            const buyertotal = Object.entries(room.client.haggle.buyer.chips).reduce((sum, [val, count]) => sum + Number(val) * count, 0);
+            const sellertotal = Object.entries(room.client.haggle.seller.chips).reduce((sum, [val, count]) => sum + Number(val) * count, 0);
+            const winner = buyertotal >= sellertotal ? room.client.haggle.buyer : room.client.haggle.seller;
+            const loser = buyertotal < sellertotal ? room.client.haggle.buyer : room.client.haggle.seller;
+            const winnerPlayer = room.client.players.find((p) => p.id === winner.id);
+            const loserPlayer = room.client.players.find((p) => p.id === loser.id);
+            const { fruitId, amount } = room.client.haggle.haggleCard;
+
+            //Remove chips
+            //TODO Check if found
+            for (const [val, count] of Object.entries(winner.chips)) {
+              winnerPlayer.chips[val] -= count;
+            }
+
+            // Karten vom Verlierer nehmen
+            const lostCards = [];
+
+            for (let i = 0; i < amount; i++) {
+              const cardIndex = loserPlayer.hand.findIndex((c) => c.fruitId === fruitId && !c.golden);
+              if (cardIndex !== -1) {
+                lostCards.push(...loserPlayer.hand.splice(cardIndex, 1));
+              }
+            }
+            //give cards
+            winnerPlayer.hand.push(...lostCards);
+
+            //clear room.haggle
+            room.client.haggle = {};
+            nextPlayer(room);
+            room.client.marktPhase = MARKT_PHASE.IDLE;
+            io.to(room.client.id).emit("roomUpdate", room.client);
+          }, 1000);
+        }, 1000);
+      }
     }
 
-    for (const [val, count] of Object.entries(chips)) {
-      if (val === "0") continue; // 0er Chips überspringen
-      player.chips[val] -= count;
-    }
-
-    player.hand.push(room.client.currentCard);
-    room.client.currentCard = null;
-    room.client.cardWinner = null;
-    room.client.highestBidder = null;
-    room.client.highestBid = 0;
-
-    nextPlayer(room);
-    room.client.marktPhase = MARKT_PHASE.IDLE;
+    //Remove Chips
   },
 };
 
