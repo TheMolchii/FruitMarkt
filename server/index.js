@@ -73,12 +73,13 @@ io.on("connection", (socket) => {
 
   socket.on("execute_action", ({ roomId, actionType, payload }) => {
     const room = rooms[roomId];
-    if (!room) return;
+    if (!room) return;//raum nicht vorhanden
 
     console.log(`Action: ${actionType}`, payload);
     const handler = actionHandlers[actionType];
     if (handler) {
-      handler(room, socket, payload, io);
+      const socketPlayer = room.client.players.find((p) => p.socketId === socket.id)
+      handler(room, socketPlayer, payload, io);
       emitRoom(roomId);
     } else {
       console.warn(`Unbekannte Action: ${actionType}`);

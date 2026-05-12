@@ -68,7 +68,6 @@ const Card = ({ card }) => (
     <span style={{ fontSize: 11, fontWeight: "bold", marginBottom: 4 }}>{card.name}</span>
     <img src={card.golden ? `/fruits/${card.name}.png` : `/fruits/${card.name}.png`} alt={card.name} style={{ width: 60, height: 60, objectFit: "contain" }} />
     <span style={{ fontSize: 12, marginTop: 4 }}>{card.value}</span>
-    
   </div>
 );
 
@@ -203,7 +202,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         <Row label="KARTE" value={roomData.currentCard?.fruitId} />
         <Row label="HÖCHSTBIETENDER" value={roomData.highestBidder} />
         <Row label="BETRAG" value={roomData.highestBid} />
-        {roomData.currentCard && (<Card key="currentCard" card={roomData.currentCard}></Card>)}
+        {roomData.currentCard && <Card key="currentCard" card={roomData.currentCard}></Card>}
       </div>
       {roomData.marktPhase === MARKT_PHASE.IDLE && roomData.currentPlayer === myPlayer.id && (
         <div className="chip-bar">
@@ -217,7 +216,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           <button onClick={() => sendAction("GIVECARD", { cardWinner: roomData.highestBidder })}>An käufer</button>
         </div>
       )}
-      {roomData.marktPhase === MARKT_PHASE.AUCTION && (
+      {roomData.marktPhase === MARKT_PHASE.AUCTION && roomData.currentPlayer !== myPlayer.id && (
         <div className="chip-bar">
           BID
           {CHIPS.map((value) => (
@@ -227,7 +226,24 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           ))}
         </div>
       )}
-      {((roomData.marktPhase === MARKT_PHASE.PAYUP || roomData.marktPhase === MARKT_PHASE.HAGGLE) && (roomData.chipPayer === myPlayer.id)) && (
+      {roomData.marktPhase === MARKT_PHASE.BANANA_CARD && roomData.bananaPlayer === myPlayer.id && (
+        <div className="chip-bar">
+          {CHIPS.map((value) => (
+            <button key={value} onClick={() => sendAction("BANANA_PAY", { offer: value })}>
+              {value}
+            </button>
+          ))}
+          <button
+            key="TAKE_BANANA"
+            onClick={() => {
+              sendAction("BANANA_TAKE");
+            }}
+          >
+            Banane Nehmen
+          </button>
+        </div>
+      )}
+      {(roomData.marktPhase === MARKT_PHASE.PAYUP || roomData.marktPhase === MARKT_PHASE.HAGGLE) && roomData.chipPayer === myPlayer.id && (
         <DndContext onDragEnd={handleDrop}>
           <div className="chip-bar">
             PAYUP
@@ -243,7 +259,41 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           </div>
         </DndContext>
       )}
-      {roomData.marktPhase === MARKT_PHASE.HAGGLE && <div className="chip-bar">HAGGLE</div>}
+      {roomData.marktPhase === MARKT_PHASE.GOLD_CARD && (
+        <button
+          onClick={() => {
+            sendAction("GOLDCARDSTOP");
+          }}
+        >
+          STOP
+        </button>
+      )}
+
+      {roomData.marktPhase === MARKT_PHASE.GOLD_POST && myPlayer.id === roomData.goldCardBuyer && (
+        <div>
+          <button onClick={() => sendAction("GIVEGOLDCARD", { cardWinner: myPlayer.id })}>An mich</button>
+          <button onClick={() => sendAction("GIVEGOLDCARD", { cardWinner: roomData.goldCardSeller })}>An käufer</button>
+        </div>
+      )}
+
+       {roomData.marktPhase === MARKT_PHASE.GOLD_PAYUP && myPlayer.id === roomData.goldCardWinner && (
+        <div>
+          <DndContext onDragEnd={handleDrop}>
+          <div className="chip-bar">
+            PAYUP
+            {Object.entries(myPlayer.chips).map(([value, count]) => (
+              <Chip key={value} wert={Number(value)} count={count} />
+            ))}
+          </div>
+          <Einsatzbereich />
+          <p>Gesamt: {Object.entries(ausgewählt).reduce((s, [v, n]) => s + Number(v) * n, 0)}</p>
+          <div className="chip-bar">
+            <button onClick={() => sendAction("GOLDCARDPAYUP", { chips: ausgewählt })}>Send</button>
+            <button onClick={() => setAusgewählt({})}>Reset</button>
+          </div>
+        </DndContext>
+        </div>
+      )}
 
       {/* HAND */}
       <div className="hand">

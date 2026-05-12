@@ -19,6 +19,7 @@ export const MARKT_PHASE = {
   PAYUP: "PAYUP",
   HAGGLE: "HAGGLE",
   HAGGLEREVEAL: "HAGGLEREVEAL",
+  PAYTIME: "PAYTIME",
 };
 
 export const CHIPS = [0, 10, 20, 50, 100, 200, 500];

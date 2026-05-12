@@ -19,10 +19,11 @@ const MARKT_PHASE = {
   PAYUP: "PAYUP",
   HAGGLE: "HAGGLE",
   HAGGLEREVEAL: "HAGGLEREVEAL",
+  PAYTIME: "PAYTIME",
 };
 
 const CHIPS = [0, 10, 20, 50, 100, 200, 500];
 
-const CHIPS_START = { 0: 2, 10: 2, 20: 2, 50: 0, 100: 0, 200: 0, 500: 0 };
+const CHIPS_START = { 0: 2, 10: 2, 20: 2, 50: 1, 100: 0, 200: 0, 500: 0 };
 
 module.exports = { PHASES, MARKT_PHASE, CHIPS, CHIPS_START };

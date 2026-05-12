@@ -1,40 +1,8 @@
 const { PHASES, MARKT_PHASE, CHIPS_START } = require("./constants");
 const { FRUITS } = require("./cardData");
+const { nextPlayer, buildDeck, getPlayerById, getPlayerBySocket } = require("./helpers");
 
 const getPlayer = (room, socketId) => room.client.players.find((p) => p.socketId === socketId);
-
-const shuffle = (arr) => {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-};
-
-const nextPlayer = (room) => {
-  const currentIndex = room.client.players.findIndex((p) => p.id === room.client.currentPlayer);
-
-  const next = room.client.players
-    .slice(currentIndex + 1)
-    .concat(room.client.players.slice(0, currentIndex + 1))
-    .find((p) => p.connected);
-
-  if (next) room.client.currentPlayer = next.id;
-};
-
-const buildDeck = () => {
-  const cards = [];
-  let cardId = 1;
-  for (const fruit of FRUITS) {
-    for (let copy = 1; copy <= 4; copy++) {
-      cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: false });
-    }
-    if (fruit.hasGolden) {
-      cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: true });
-    }
-  }
-  return shuffle(cards);
-};
 
 const startTimer = (room, nextPhase, io, dauer = 3) => {
   clearTimeout(room.server.timerTimeout);
@@ -49,7 +17,7 @@ const startTimer = (room, nextPhase, io, dauer = 3) => {
 
 const actionHandlers = {
   START_GAME: (room, socket, payload, io) => {
-    const player = getPlayer(room, socket.id);
+    const player = getPlayerBySocket(room, socket.id);
     if (!player || room.client.host !== player.id) return;
 
     room.server.deck = buildDeck();
@@ -62,52 +30,75 @@ const actionHandlers = {
     room.client.phase = PHASES.PREPARING;
     room.client.marktPhase = MARKT_PHASE.IDLE;
 
-    //Starthand zum testen
-    // room.client.players[0].hand.push(room.server.deck[0]);
-    // room.client.players[0].hand.push(room.server.deck[1]);
-    // room.client.players[0].hand.push(room.server.deck[2]);
-    // room.client.players[0].hand.push(room.server.deck[2]);
-
-    // room.client.players[1].hand.push(room.server.deck[0]);
-    // room.client.players[1].hand.push(room.server.deck[1]);
-    // room.client.players[1].hand.push(room.server.deck[1]);
-    // room.client.players[1].hand.push(room.server.deck[1]);
-
     setTimeout(() => {
       room.client.phase = PHASES.PLAYING;
-      room.client.currentPlayer = room.client.players[0].id;
+      //room.client.currentPlayer = room.client.players[0].id;
+      nextPlayer(room);
       io.to(room.client.id).emit("roomUpdate", room.client);
     }, 500);
   },
 
   DRAW_CARD: (room, socket, payload, io) => {
     const player = getPlayer(room, socket.id);
-    if (room.client.currentPlayer !== player.id || room.client.currentCard || room.client.marktPhase !== MARKT_PHASE.IDLE) return;
+    //if (room.client.currentPlayer !== player.id || room.client.currentCard || room.client.marktPhase !== MARKT_PHASE.IDLE) return;
 
     room.client.currentCard = room.server.deck.pop();
     room.client.deckCount = room.server.deck.length;
     room.client.marktPhase = MARKT_PHASE.DRAW_CARD;
 
-    if (room.client.currentCard.golden) {
-      //Golden Card logik
-    } else {
-      switch (room.client.currentCard.fruitId) {
-        case 1:
-          // Logik für fruitId 1
-          break;
-        case 6:
-          // Logik für fruitId 6
-          break;
-        default:
-          setTimeout(() => {
+    setTimeout(() => {
+      if (room.client.currentCard.golden) {
+        //Golden Card logik GOLD_CARD
+        room.client.marktPhase = MARKT_PHASE.GOLD_CARD;
+
+        //Set seller -> player
+        room.client.goldCardBuyer = player.id;
+        //Starttimer 10 sec
+        startTimer(room, MARKT_PHASE.GOLD_POST, io, 5);
+        //socket yells stop -> Buyer
+        //Phase -> GOLD_POST
+        //Seller chooses Givecard
+        //Phase -> GOLD_PAYUP
+        //SendChips to chipwiner
+        //SendCard to Cardwinner
+        //Phase -> IDLE
+      } else {
+        switch (room.client.currentCard.fruitId) {
+          case 1:
+            // Logik für fruitId 1
+            room.client.marktPhase = MARKT_PHASE.BANANA_CARD;
+            room.client.bananaPlayer = player.id;
+            room.client.bananaChips = {};
+            break;
+          case 6:
+            // Logik für fruitId 6
+            room.client.marktPhase = MARKT_PHASE.PAYTIME;
+            const LIME_CHIP_VALUE = { 3: 50, 2: 100, 1: 200, 0: 500 };
+
+            const remaininglime = room.server.deck.filter((c) => c.fruitId === 6).length;
+            const chipValue = LIME_CHIP_VALUE[remaininglime];
+            if (chipValue) {
+              for (const p of room.client.players) {
+                p.chips[chipValue.toString()] += 1;
+              }
+            }
+            setTimeout(() => {
+              room.client.marktPhase = MARKT_PHASE.AUCTION;
+              room.client.highestBid = 0;
+              io.to(room.client.id).emit("roomUpdate", room.client);
+              startTimer(room, MARKT_PHASE.POSTAUCTION, io);
+            }, 1000);
+            break;
+          default:
             room.client.marktPhase = MARKT_PHASE.AUCTION;
             room.client.highestBid = 0;
             startTimer(room, MARKT_PHASE.POSTAUCTION, io);
-            io.to(room.client.id).emit("roomUpdate", room.client);
-          }, 1000);
-          break;
+
+            break;
+        }
       }
-    }
+      io.to(room.client.id).emit("roomUpdate", room.client);
+    }, 1000);
   },
 
   HAGGLE: (room, socket, payload, io) => {
@@ -270,8 +261,70 @@ const actionHandlers = {
         }, 1000);
       }
     }
+  },
 
-    //Remove Chips
+  BANANA_PAY: (room, socket, payload, io) => {
+    const player = getPlayer(room, socket.id);
+    if (player.chips[payload.offer] === 0) {
+      socket.emit("message", { message: "Nicht genug Chips!", severity: "warn", life: 2000 });
+      return;
+    }
+    player.chips[payload.offer] -= 1;
+
+    room.client.bananaChips[payload.offer] = (room.client.bananaChips[payload.offer] ?? 0) + 1;
+    const currentIndex = room.client.players.findIndex((p) => p.id === room.client.bananaPlayer);
+
+    const next = room.client.players
+      .slice(currentIndex + 1)
+      .concat(room.client.players.slice(0, currentIndex + 1))
+      .find((p) => p.connected);
+
+    if (next) room.client.bananaPlayer = next.id;
+  },
+
+  BANANA_TAKE: (room, socket, payload, io) => {
+    const player = getPlayer(room, socket.id);
+    player.hand.push(room.client.currentCard);
+    room.client.currentCard = null;
+
+    for (const [val, count] of Object.entries(room.client.bananaChips)) {
+      player.chips[val] += count;
+    }
+
+    room.client.marktPhase = MARKT_PHASE.IDLE;
+  },
+
+  GOLDCARDSTOP: (room, socket, payload, io) => {
+    const player = getPlayer(room, socket.id);
+
+    room.client.goldCardStoppedAt = Math.ceil((room.client.highestBidEndsAt - Date.now()) / 1000);
+    room.client.goldCardSeller = player.id;
+    room.client.marktPhase = MARKT_PHASE.GOLD_POST;
+  },
+
+  GIVEGOLDCARD: (room, socket, payload, io) => {
+    const player = getPlayer(room, socket.id);
+
+    room.client.goldCardWinner = payload.cardWinner;
+    room.client.goldCardWinnerChip = room.client.goldCardWinner === room.client.goldCardBuyer ? room.client.goldCardSeller : room.client.goldCardBuyer;
+
+    room.client.marktPhase = MARKT_PHASE.GOLD_PAYUP;
+  },
+  GOLDCARDPAYUP: (room, socket, payload, io) => {
+    const player = getPlayer(room, socket.id);
+
+    const cardWinner = room.client.players.find((p) => p.id === room.client.goldCardWinner);
+    const chipWinner = room.client.players.find((p) => p.id === room.client.goldCardWinnerChip);
+
+    cardWinner.hand.push(room.client.currentCard);
+
+    for (const [val, count] of Object.entries(payload.chips)) {
+      cardWinner.chips[val] -= count;
+      chipWinner.chips[val] += count;
+    }
+    room.client.currentCard = null;
+    nextPlayer(room);
+    room.client.marktPhase = MARKT_PHASE.IDLE;
   },
 };
 
