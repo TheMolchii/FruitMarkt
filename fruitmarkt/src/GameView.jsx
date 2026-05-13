@@ -278,7 +278,14 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           <Einsatzbereich />
           <p>Gesamt: {Object.entries(ausgewählt).reduce((s, [v, n]) => s + Number(v) * n, 0)}</p>
           <div className="chip-bar">
-            <button onClick={() => sendAction("SENDCHIPS", { chips: ausgewählt })}>Senden</button>
+            <button
+              onClick={() => {
+                sendAction("SENDCHIPS", { chips: ausgewählt });
+                setAusgewählt({});
+              }}
+            >
+              Senden
+            </button>
             <button onClick={() => setAusgewählt({})}>Reset</button>
           </div>
         </DndContext>

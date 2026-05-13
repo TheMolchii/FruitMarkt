@@ -11,8 +11,11 @@
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
+    "canvas-confetti": "^1.9.4",
     "cors": "^2.8.6",
     "express": "^5.2.1",
+    "framer-motion": "^12.38.0",
+    "howler": "^2.2.4",
     "primeicons": "^7.0.0",
     "primereact": "^10.9.7",
     "qrcode.react": "^4.2.0",
