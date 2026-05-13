@@ -30,7 +30,7 @@ io.on("connection", (socket) => {
           marktPhase: null,
           players: [],
           deckCount: 0,
-          currentCard: null,
+          currentCards: [],
           highestBid: 0,
           highestBidder: null,
           auctionEndsAt: null,

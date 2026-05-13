@@ -1,4 +1,4 @@
-const getPlayerBySocket = (room, socketId) => room.client.players.find((p) => p.socketId === socketId);
+const { FRUITS } = require("./cardData");
 
 const getPlayerById = (room, id) => room.client.players.find((p) => p.id === id);
 
@@ -13,12 +13,12 @@ const nextPlayer = (room) => {
   if (next) room.client.currentPlayer = next.id;
 };
 
-const shuffle = (arr) => {
-  for (let i = arr.length - 1; i > 0; i--) {
+const shuffle = (deck) => {
+  for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+    [deck[i], deck[j]] = [deck[j], deck[i]];
   }
-  return arr;
+  return deck;
 };
 
 const buildDeck = () => {
@@ -34,13 +34,64 @@ const buildDeck = () => {
   }
 
   //const fruit = FRUITS.find((f) => (f.id = 6));
-  const testfruit = FRUITS[4];
-  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: true });
-  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: true });
-  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: false });
-  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: false });
+  const testfruit = FRUITS[1];
+  const golden = false;
+  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
+  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
+  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
+  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
 
   return shuffle(cards);
 };
 
-module.exports = { nextPlayer, buildDeck, getPlayerById, getPlayerBySocket };
+const updateChips = (playerChips, chips, { operator = "+", loser } = {}) => {
+  //   updateChips(player, chips);                     // nur hinzufügen
+  //   updateChips(player, chips, { operator: "-" });  // nur abziehen
+  //   updateChips(winner, chips, { loser: loser });   // transfer winner +, loser -
+  const factor = operator === "+" ? 1 : -1;
+  for (const [val, count] of Object.entries(chips)) {
+    playerChips[val] = (playerChips[val] ?? 0) + count * factor;
+    if (loser) loser[val] = (loser[val] ?? 0) - count * factor;
+  }
+};
+
+const giveCard = (hand, card) => {
+  hand.push(card);
+};
+const removeCardById = (hand, cardId) => {
+  const index = hand.findIndex((c) => c.cardId === cardId);
+  if (index === -1) return null;
+  return hand.splice(index, 1)[0];
+};
+
+const removeCardByFruitId = (hand, fruitId, golden = false) => {
+  const index = hand.findIndex((c) => c.fruitId === fruitId && c.golden === golden);
+  if (index === -1) return null;
+  return hand.splice(index, 1)[0];
+};
+
+const moveCards = (fromHand, toHand) => {
+  toHand.push(...fromHand);
+  fromHand.length = 0; // leert das original Array
+};
+
+const totalChips = (chips) => {
+  return Object.entries(chips).reduce((sum, [val, count]) => sum + Number(val) * count, 0);
+};
+
+const resetIDLE = (room) => {
+  room.client.marktPhase = "IDLE";
+  room.client.cardWinner = null;
+  room.client.chipPayer = null;
+  room.client.highestBidder = null;
+  room.client.highestBid = 0;
+  room.client.currentCards = [];
+
+  room.client.bananaPlayer = null;
+  room.client.bananaChips = {};
+  room.client.haggle = null;
+};
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+module.exports = { nextPlayer, buildDeck, getPlayerById, updateChips, resetIDLE, giveCard, removeCardById, removeCardByFruitId, moveCards, totalChips, wait };
