@@ -72,22 +72,25 @@ const Card = ({ card }) => (
 );
 
 const GameView = ({ roomData, socket, sendAction, message, username }) => {
-  // TODO: Reihenfolge anpassen
-  // States
-  // Refs
-  // useEffects
-  // Hilfsfunktionen & berechnete Werte
-  // JSX Variablen
-  // return
-
-  const toast = useRef(null);
+  // ─────────────────────────────────────────
+  // STATES
+  // ─────────────────────────────────────────
   const [dialogSelPlayerVisible, setDialogSelPlayerV] = useState(false);
   const [dialogSelCardVisible, setDialogSelCardV] = useState(false);
   const [haggleTargetId, setHaggleTargetId] = useState();
-  const myPlayer = roomData?.players.find((p) => p.id === username);
   const [statusText, setStatusText] = useState("");
   const [auctionTimer, setAuctionTimer] = useState(Number);
   const [ausgewählt, setAusgewählt] = useState({});
+
+  // ─────────────────────────────────────────
+  // REFS
+  // ─────────────────────────────────────────
+  const toast = useRef(null);
+
+  // ─────────────────────────────────────────
+  // BERECHNETE WERTE
+  // ─────────────────────────────────────────
+  const myPlayer = roomData?.players.find((p) => p.id === username);
   const myFruitIds = new Set(myPlayer.hand.filter((c) => !c.golden).map((c) => c.fruitId));
   const haggelbareSpiegler = roomData.players.filter((p) => p.id !== username).filter((p) => p.hand.some((c) => !c.golden && myFruitIds.has(c.fruitId)));
   const haggleTarget = roomData.players.find((p) => p.id === haggleTargetId);
@@ -95,6 +98,9 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     .filter((c) => !c.golden && myFruitIds.has(c.fruitId))
     .filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index); // Duplikate raus
 
+  // ─────────────────────────────────────────
+  // EFFECTS
+  // ─────────────────────────────────────────
   useEffect(() => {
     if (!roomData.highestBidEndsAt) {
       setAuctionTimer(0);
@@ -110,45 +116,6 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [roomData.highestBidEndsAt]);
-
-  const handleDrop = (event) => {
-    const wert = Number(event.active.id.replace("chip-", ""));
-    setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));
-  };
-
-  const dialogSelPlayer = (
-    <Dialog header="Spieler auswählen" visible={dialogSelPlayerVisible} onHide={() => setDialogSelPlayerV(false)}>
-      {haggelbareSpiegler.map((p) => (
-        <button
-          key={p.id}
-          onClick={() => {
-            {
-              setDialogSelPlayerV(false);
-              setHaggleTargetId(p.id);
-              setDialogSelCardV(true);
-            }
-          }}
-        >
-          {p.id}
-        </button>
-      ))}
-    </Dialog>
-  );
-  const dialogSelCard = (
-    <Dialog header="Karte auswählen" visible={dialogSelCardVisible} onHide={() => setDialogSelCardV(false)}>
-      {gemeinsameFrüchte?.map((card) => (
-        <button
-          key={card.cardId}
-          onClick={() => {
-            setDialogSelCardV(false);
-            sendAction("HAGGLE", { targetId: haggleTargetId, fruitId: card.fruitId });
-          }}
-        >
-          {card.name}
-        </button>
-      ))}
-    </Dialog>
-  );
 
   useEffect(() => {
     const STATUS = {
@@ -185,6 +152,16 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     return () => clearInterval(interval);
   }, [roomData.auctionEndsAt]);
 
+  // ─────────────────────────────────────────
+  // HANDLER
+  // ─────────────────────────────────────────
+  const handleDrop = (event) => {
+    const wert = Number(event.active.id.replace("chip-", ""));
+    setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));
+  };
+  // ─────────────────────────────────────────
+  // SICHTBARKEIT
+  // ─────────────────────────────────────────
   const isChipBarVisible = () => {
     switch (roomData.marktPhase) {
       case MARKT_PHASE.PAYUP:
@@ -198,6 +175,43 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     }
   };
   const showChipBar = isChipBarVisible();
+
+  // ─────────────────────────────────────────
+  // JSX VARIABLEN
+  // ─────────────────────────────────────────
+  const dialogSelPlayer = (
+    <Dialog header="Spieler auswählen" visible={dialogSelPlayerVisible} onHide={() => setDialogSelPlayerV(false)}>
+      {haggelbareSpiegler.map((p) => (
+        <button
+          key={p.id}
+          onClick={() => {
+            {
+              setDialogSelPlayerV(false);
+              setHaggleTargetId(p.id);
+              setDialogSelCardV(true);
+            }
+          }}
+        >
+          {p.id}
+        </button>
+      ))}
+    </Dialog>
+  );
+  const dialogSelCard = (
+    <Dialog header="Karte auswählen" visible={dialogSelCardVisible} onHide={() => setDialogSelCardV(false)}>
+      {gemeinsameFrüchte?.map((card) => (
+        <button
+          key={card.cardId}
+          onClick={() => {
+            setDialogSelCardV(false);
+            sendAction("HAGGLE", { targetId: haggleTargetId, fruitId: card.fruitId });
+          }}
+        >
+          {card.name}
+        </button>
+      ))}
+    </Dialog>
+  );
 
   return (
     <div className="gameview">

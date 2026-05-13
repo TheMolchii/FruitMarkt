@@ -15,13 +15,38 @@ const Login = ({ username, handleUsernameChange, roomId, setRoomId, onJoin, mess
   }, [message]);
 
   return (
-    <div className="login">
+    <div style={{
+      display: "flex",
+      flexDirection: "column",
+      gap: 12,
+      padding: 24,
+      flex: 1,
+      justifyContent: "center",
+      minHeight: "100svh",
+      background: "#0f0f1a",
+      color: "#e2e8f0",
+    }}>
       <Toast ref={toast} position="bottom-center" />
-      <h1 className="login-title">Obstmarkt</h1>
-      <p className="login-subtitle">Gib deinen Namen ein und tritt einem Raum bei</p>
-      <input placeholder="Dein Name" value={username} onChange={(e) => handleUsernameChange(e.target.value)} />
-      <input placeholder="Raum ID" value={roomId} onChange={(e) => setRoomId(e.target.value)} />
-      <button onClick={onJoin}>Beitreten</button>
+      <h1 style={{ textAlign: "center", fontSize: "2rem" }}>Obstmarkt</h1>
+      <p style={{ textAlign: "center", color: "#94a3b8" }}>Gib deinen Namen ein und tritt einem Raum bei</p>
+      <input
+        placeholder="Dein Name"
+        value={username}
+        onChange={(e) => handleUsernameChange(e.target.value)}
+        style={{ padding: 12, borderRadius: 8, border: "1px solid #2e2e4a", background: "#1a1a2e", color: "#e2e8f0", fontSize: "1rem" }}
+      />
+      <input
+        placeholder="Raum ID"
+        value={roomId}
+        onChange={(e) => setRoomId(e.target.value)}
+        style={{ padding: 12, borderRadius: 8, border: "1px solid #2e2e4a", background: "#1a1a2e", color: "#e2e8f0", fontSize: "1rem" }}
+      />
+      <button
+        onClick={onJoin}
+        style={{ padding: 12, borderRadius: 8, border: "none", background: "#7c3aed", color: "white", fontSize: "1rem", cursor: "pointer" }}
+      >
+        Beitreten
+      </button>
     </div>
   );
 };
