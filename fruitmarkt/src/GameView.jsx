@@ -4,6 +4,7 @@ import { CHIPS, MARKT_PHASE } from "./constants";
 import { DndContext } from "@dnd-kit/core";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { Dialog } from "primereact/dialog";
+import { motion, AnimatePresence } from "framer-motion";
 
 const Chip = ({ wert, count }) => {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: `chip-${wert}` });
@@ -43,12 +44,29 @@ const Einsatzbereich = () => {
   );
 };
 
-const Row = ({ label, value }) => (
-  <div className="info-row">
-    <span>{label}</span>
-    <span>{value}</span>
-  </div>
-);
+const CurrentCard = ({ card }) => {
+  if (!card)
+    return (
+      <div className="current-card" style={{ border: "1px dashed var(--border)", opacity: 0.4 }}>
+        <span style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>Keine Karte</span>
+      </div>
+    );
+
+  return (
+    <motion.div
+      key={card.cardId}
+      className="current-card"
+      initial={{ rotateY: 90 }}
+      animate={{ rotateY: 0 }}
+      transition={{ duration: 0.8, ease: "easeOut" }}
+      style={{ transformPerspective: 600 }}
+    >
+      <img src={`/fruits/${card.name}.png`} alt={card.name} />
+      <span className="current-card-name">{card.name}</span>
+      <span className="current-card-value">{card.value} 💰</span>
+    </motion.div>
+  );
+};
 
 const Card = ({ card }) => (
   <div
@@ -118,13 +136,28 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
   }, [roomData.highestBidEndsAt]);
 
   useEffect(() => {
+    const currentCardName = roomData.currentCards?.[0]?.name ?? "";
+    const currentPlayer = roomData.currentPlayer ?? "";
+    const highestBidder = roomData.highestBidder ?? "";
+    const highestBid = roomData.highestBid ?? 0;
+
     const STATUS = {
-      // [ARENA_PHASES.IDLE]: `⚔️ ${roomData.currentPlayer} ist am Zug ⚔️`,
-      // [ARENA_PHASES.BATTLERESULT]: `🏆 ${winner} gewinnt den Kampf! 🏆`,
+      IDLE: `⚔️ ${currentPlayer} ist am Zug`,
+      DRAW_CARD: `🃏 ${currentCardName} wurde gezogen`,
+      GOLD_CARD: `✨ Goldene Karte ${currentCardName} wurde gezogen!`,
+      GOLD_POST: `⏳ Goldene Karte wird verarbeitet...`,
+      GOLD_PAYUP: `💰 Zahlung für goldene Karte`,
+      BANANA_CARD: `🍌 Bananenkarte! Chips werden verteilt...`,
+      AUCTION: `🔨 Auktion läuft! Höchstgebot: ${highestBid} von ${highestBidder}`,
+      POSTAUCTION: `⏳ Auktion endet gleich...`,
+      PAYUP: `💸 ${roomData.cardWinner} muss zahlen!`,
+      HAGGLE: `🤝 Handel läuft...`,
+      HAGGLEREVEAL: `👀 Karten werden aufgedeckt...`,
+      PAYTIME: `💰 Chips werden verteilt...`,
     };
 
-    setStatusText(STATUS[roomData.phase] ?? "...Spiel lädt...");
-  }, [roomData.phase]);
+    setStatusText(STATUS[roomData.marktPhase] ?? "...");
+  }, [roomData.marktPhase, roomData.currentCards, roomData.highestBid, roomData.highestBidder, roomData.cardWinner, roomData.currentPlayer]);
 
   useEffect(() => {
     if (message && toast.current) {
@@ -219,41 +252,58 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       {dialogSelPlayer}
       {dialogSelCard}
       {/* Status Banner */}
-      <div className="status-banner">
-        Raumphase:{roomData.phase} - {roomData.marktPhase}
+      <div key={roomData.marktPhase} className="status-banner">
+        {statusText}
       </div>
       {/* GEGNER GRID */}
-      <div className="opponent-grid">
-        {roomData.players.map((player) => (
-          <div key={player.id} className="opponent-card">
-            {player.id === roomData.host && "👑"} {player.id}
-          </div>
-        ))}
-      </div>
-      {/* MEINE INFOS */}
-      <div className="my-info">
-        <Row label="NAME" value={`${myPlayer.id} ${roomData.host === username ? "👑" : ""}`} />
-        <Row label="TIMER" value={auctionTimer} />
-        <Row label="HAND" value={`${myPlayer?.hand?.length ?? 0} Karten`} />
-        <Row label="KARTE" value={roomData.currentCards?.fruitId} />
-        <Row label="HÖCHSTBIETENDER" value={roomData.highestBidder} />
-        <Row label="BETRAG" value={roomData.highestBid} />
-        {roomData.currentCards?.map((card) => (
-          <Card key="currentCards" card={card}></Card>
-        ))}
-      </div>
-      {roomData.marktPhase === MARKT_PHASE.IDLE && roomData.currentPlayer === myPlayer.id && (
-        <div className="chip-bar">
-          <button onClick={() => sendAction("DRAW_CARD")}>Karte ziehen</button>
-          <button onClick={() => setDialogSelPlayerV(true)}>Handeln</button>
+      <div className="opponent-grid-wrapper">
+        <div className="opponent-grid">
+          {roomData.players.map((player) => {
+            const isMe = player.id === username;
+            return (
+              <div key={player.id} className={`opponent-card ${player.id === roomData.currentPlayer ? "current" : ""} ${player.connected ? "" : "offline"}`}>
+                <span className="opponent-card-name">
+                  {isMe && "› "}
+                  {player.username ?? player.id}
+                  {isMe && " ‹"}
+                </span>
+                <div className="opponent-card-info">
+                  <span> {player.hand?.length ?? 0} 🃏</span>
+                  <span>|</span>
+                  <span>💰 {Object.values(player.chips).reduce((s, c) => s + c, 0)}</span>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      )}
+      </div>
+
+      {/* DECK */}
+      <div className="deck-area">
+        <div className="deck-card">
+          <img src="/back_card.png" alt="Deck" />
+          <span className="deck-card-count">{roomData.deckCount}</span>
+        </div>
+        <CurrentCard card={roomData.currentCards?.[0]} />
+      </div>
+
+      <div className="action-bar">
+        <button onClick={() => sendAction("DRAW_CARD")} disabled={roomData.marktPhase !== MARKT_PHASE.IDLE || roomData.currentPlayer !== myPlayer.id}>
+          Karte ziehen
+        </button>
+        <button onClick={() => setDialogSelPlayerV(true)} disabled={roomData.marktPhase !== MARKT_PHASE.IDLE || roomData.currentPlayer !== myPlayer.id}>
+          Handeln
+        </button>
+      </div>
+
+      {/* DECIVE CARDWINNER */}
       {roomData.marktPhase === MARKT_PHASE.POSTAUCTION && roomData.currentPlayer === myPlayer.id && (
-        <div className="chip-bar">
+        <div className="action-bar">
           <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>
-          <button onClick={() => sendAction("GIVECARD", { cardWinner: roomData.highestBidder })}>An käufer</button>
+          <button onClick={() => sendAction("GIVECARD", { cardWinner: roomData.highestBidder })}>An Käufer</button>
         </div>
       )}
+
       {roomData.marktPhase === MARKT_PHASE.AUCTION && roomData.currentPlayer !== myPlayer.id && (
         <div className="chip-bar">
           BID
