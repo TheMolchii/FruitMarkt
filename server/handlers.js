@@ -13,6 +13,7 @@ const {
   totalChips,
   wait,
   calculatePoints,
+  sendMsg,
 } = require("./helpers");
 
 const startTimer = (room, nextPhase, io, dauer = 3) => {
@@ -135,12 +136,17 @@ const actionHandlers = {
       giveCard(room.client.currentCards, removeCardByFruitId(seller.hand, payload.fruitId));
     }
 
+    // room.client.haggle = {
+    //   buyer: { id: buyer.id, chips: {} },
+    //   seller: { id: seller.id, chips: {} },
+    // };
+    room.client.cardBuyer = buyer.id;
+    room.client.cardBuyerChips = {};
+
+    room.client.cardSeller = seller.id;
+    room.client.cardSellerChips = {};
+    //room.client.chipPayer = buyer.id;
     room.client.marktPhase = MARKT_PHASE.HAGGLE;
-    room.client.haggle = {
-      buyer: { id: buyer.id, chips: {} },
-      seller: { id: seller.id, chips: {} },
-    };
-    room.client.chipPayer = buyer.id;
   },
 
   BID: (room, socketPlayer, payload, io) => {
@@ -208,31 +214,22 @@ const actionHandlers = {
       resetIDLE(room);
       nextPlayer(room);
     } else if (room.client.marktPhase === MARKT_PHASE.HAGGLE) {
-      const isBuyer = room.client.haggle.buyer.id === socketPlayer.id;
-      const participant = isBuyer ? room.client.haggle.buyer : room.client.haggle.seller;
-      if (participant.id !== socketPlayer.id) return; // Spieler nicht beteiligt
-      if (Object.keys(participant.chips).length > 0) {
-        io.to(socketPlayer.socketId).emit("message", { message: "Bereits Geboten!", severity: "info", life: 3000 });
-        return;
-      }
+      if (socketPlayer.id !== room.client.cardBuyer && socketPlayer.id !== room.client.cardSeller) return; // Spieler nicht beteiligt
 
-      //Verkäufer darf nur bieten wenn Käufer gebot abgegeben hat
-      if (!isBuyer && Object.keys(room.client.haggle.buyer.chips).length === 0) {
-        //Message to client: Angebot von Käufer abwarten
-        io.to(socketPlayer.socketId).emit("message", { message: "Warte auf Angebot von Käufer!", severity: "info", life: 3000 });
-        return;
-      }
+      const isBuyer = room.client.cardBuyer === socketPlayer.id;
+      const targetChips = isBuyer ? room.client.cardBuyerChips : room.client.cardSellerChips;
 
-      //prüfung ob genug chips:
-      if (!hasChips) {
-        //message not enough chips
-        io.to(socketPlayer.socketId).emit("message", { message: "Nicht genug Chips!", severity: "warn", life: 3000 });
-        return;
-      }
-      updateChips(participant.chips, payload.chips, { loser: socketPlayer.chips });
+      // Nicht genug Chips
+      if (!hasChips) return sendMsg(io, "Nicht genug Chips!", "warn");
+      // Bereits geboten
+      if (Object.keys(targetChips).length > 0) return sendMsg(io, "Bereits geboten!");
+      // Seller muss auf Buyer warten
+      if (!isBuyer && Object.keys(room.client.cardBuyerChips).length === 0) return sendMsg(io, "Warte auf Angebot des Käufers!");
+
+      updateChips(targetChips, payload.chips, { loser: socketPlayer.chips });
 
       // Beide haben geboten
-      if (Object.keys(room.client.haggle.buyer.chips).length > 0 && Object.keys(room.client.haggle.seller.chips).length > 0) {
+      if (Object.keys(room.client.cardBuyerChips).length > 0 && Object.keys(room.client.cardSellerChips).length > 0) {
         roomUpdate(io, room);
         (async () => {
           //Warte eine Sekunde vor dem Aufdecken
@@ -241,16 +238,18 @@ const actionHandlers = {
           room.client.marktPhase = MARKT_PHASE.HAGGLEREVEAL;
           roomUpdate(io, room);
 
-          await wait(1000);
+          await wait(2000);
           //Decide Winner
-          const { buyer, seller } = room.client.haggle;
-          const winner = totalChips(buyer.chips) >= totalChips(seller.chips) ? buyer : seller;
-          const winnerPlayer = getPlayerById(room, winner.id);
+          const winner = totalChips(room.client.cardBuyerChips) >= totalChips(room.client.cardSellerChips) ? room.client.cardBuyer : room.client.cardSeller;
+          const cardWinner = getPlayerById(room, winner);
 
-          updateChips(winnerPlayer.chips, room.client.haggle.buyer.chips, { loser: room.client.haggle.buyer.chips });
-          updateChips(winnerPlayer.chips, room.client.haggle.seller.chips, { loser: room.client.haggle.seller.chips });
+          const buyer = getPlayerById(room, room.client.cardBuyer);
+          const seller = getPlayerById(room, room.client.cardSeller);
 
-          moveCards(room.client.currentCards, winnerPlayer.hand);
+          updateChips(buyer.chips, room.client.cardSellerChips, { loser: room.client.cardSellerChips });
+          updateChips(seller.chips, room.client.cardBuyerChips, { loser: room.client.cardBuyerChips });
+
+          moveCards(room.client.currentCards, cardWinner.hand);
 
           //clear room.haggle
           resetIDLE(room);

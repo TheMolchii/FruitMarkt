@@ -107,7 +107,7 @@ const resetIDLE = (room) => {
 
   room.client.bananaPlayer = null;
   room.client.bananaChips = {};
-  room.client.haggle = null;
+  //room.client.haggle = null;
 };
 
 const calculatePoints = (player) => {
@@ -144,4 +144,20 @@ const calculatePoints = (player) => {
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-module.exports = { nextPlayer, buildDeck, getPlayerById, updateChips, resetIDLE, giveCard, removeCardById, removeCardByFruitId, moveCards, totalChips, wait, calculatePoints };
+const sendMsg = (io, msg, severity = "info") => io.to(socketPlayer.socketId).emit("message", { message: msg, severity: severity, life: 3000 });
+
+module.exports = {
+  nextPlayer,
+  buildDeck,
+  getPlayerById,
+  updateChips,
+  resetIDLE,
+  giveCard,
+  removeCardById,
+  removeCardByFruitId,
+  moveCards,
+  totalChips,
+  wait,
+  calculatePoints,
+  sendMsg,
+};

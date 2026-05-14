@@ -30,9 +30,9 @@ const Einsatzbereich = ({ ausgewählt, gesamt, anzahl, benötigteAnzahl, benöti
   const { setNodeRef, isOver } = useDroppable({ id: "einsatz" });
 
   const topLeft = benötigteAnzahl > 0 ? `Benötigt: ${benötigteAnzahl}` : null;
-  const topRight = benötigterBetrag > 0 ? `${benötigterBetrag} 💰` : null;
+  const topRight = benötigterBetrag > 0 ? `${benötigterBetrag} 🪙` : null;
   const bottomLeft = benötigteAnzahl > 0 ? `Anzahl: ${anzahl}` : null;
-  const bottomRight = benötigterBetrag > 0 ? `Gesamt: ${gesamt} 💰` : null;
+  const bottomRight = benötigterBetrag > 0 ? `Gesamt: ${gesamt} 🪙` : null;
 
   return (
     <div ref={setNodeRef} className={`einsatzbereich ${isOver ? "over" : ""}`}>
@@ -102,8 +102,8 @@ const HandCard = ({ card, index }) => (
   </div>
 );
 
-const HaggleView = ({ haggle, marktPhase, CHIP_FARBEN }) => {
-  const isReveal = marktPhase === MARKT_PHASE.HAGGLEREVEAL;
+const HaggleView = ({ roomData, CHIP_FARBEN }) => {
+  const isReveal = roomData.marktPhase === MARKT_PHASE.HAGGLEREVEAL;
 
   const ChipBlind = ({ chips }) => {
     const allChips = Object.entries(chips).flatMap(([val, count]) => Array(count).fill(Number(val)));
@@ -134,12 +134,12 @@ const HaggleView = ({ haggle, marktPhase, CHIP_FARBEN }) => {
   return (
     <div className="haggle-view">
       <div className="haggle-participant">
-        <span className="haggle-participant-name">🛒 {haggle.buyer.id}</span>
-        <ChipBlind chips={haggle.buyer.chips} />
+        <span className="haggle-participant-name">🛒 {roomData.cardBuyer}</span>
+        <ChipBlind chips={roomData.cardBuyerChips} />
       </div>
       <div className="haggle-participant">
-        <span className="haggle-participant-name">🏪 {haggle.seller.id}</span>
-        <ChipBlind chips={haggle.seller.chips} />
+        <span className="haggle-participant-name">🏪 {roomData.cardSeller}</span>
+        <ChipBlind chips={roomData.cardSellerChips} />
       </div>
     </div>
   );
@@ -167,7 +167,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
   // ─────────────────────────────────────────
   const myPlayer = roomData?.players.find((p) => p.id === username);
   const myFruitIds = new Set(myPlayer.hand.filter((c) => !c.golden).map((c) => c.fruitId));
-  const haggelbareSpiegler = roomData.players.filter((p) => p.id !== username).filter((p) => p.hand.some((c) => !c.golden && myFruitIds.has(c.fruitId)));
+  const haggelbareSpiegler = roomData.players.filter((p) => p.id !== myPlayer.id).filter((p) => p.hand.some((c) => !c.golden && myFruitIds.has(c.fruitId)));
   const haggleTarget = roomData.players.find((p) => p.id === haggleTargetId);
   const gemeinsameFrüchte = haggleTarget?.hand
     .filter((c) => !c.golden && myFruitIds.has(c.fruitId))
@@ -245,16 +245,16 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       DRAW_CARD: `🃏 ${currentCardName} wurde gezogen`,
       GOLD_CARD: `✨ Goldene Karte ${currentCardName} wurde gezogen!`,
       GOLD_POST: `⏳ Goldene Karte wird verarbeitet...`,
-      GOLD_PAYUP: `💰 Zahlung für goldene Karte`,
+      GOLD_PAYUP: `🪙 Zahlung für goldene Karte`,
       BANANA_CARD: `🍌 Bananenkarte! Chips werden verteilt...`,
       AUCTION: `🔨 Auktion läuft! Höchstgebot: ${highestBid} von ${highestBidder}`,
       POSTAUCTION: `⏳ Auktion endet gleich...`,
       PAYUP: `💸 ${roomData.cardWinner} muss zahlen!`,
       HAGGLE: `🤝 Handel läuft...`,
       HAGGLEREVEAL: `👀 Karten werden aufgedeckt...`,
-      PAYTIME: `💰 Chips werden verteilt...`,
+      PAYTIME: `🪙 Chips werden verteilt...`,
       ENDGAME: "Banane wird ausselektiert",
-      CALCPOINTS: "Punkte wurden Berechnet Gewinner ist ",
+      CALCPOINTS: `Punkte wurden berechnet! Gewinner ist ${winner.id} mit ${winner.totalPoints} Punkten!`,
     };
 
     setStatusText(STATUS[roomData.marktPhase] ?? "...");
@@ -314,10 +314,10 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       case MARKT_PHASE.PAYUP:
         return roomData.cardWinner === myPlayer.id;
       case MARKT_PHASE.HAGGLE:
-        if (myPlayer.id === roomData.haggle?.buyer.id) {
-          return Object.keys(roomData.haggle?.buyer.chips ?? {}).length === 0;
-        } else if (myPlayer.id === roomData.haggle?.seller.id) {
-          return Object.keys(roomData.haggle?.buyer.chips ?? {}).length > 0;
+        if (myPlayer.id === roomData?.cardBuyer) {
+          return Object.keys(roomData?.cardBuyerChips ?? {}).length === 0;
+        } else if (myPlayer.id === roomData?.cardSeller) {
+          return Object.keys(roomData?.cardBuyerChips ?? {}).length > 0;
         }
       case MARKT_PHASE.GOLD_PAYUP:
         return myPlayer.id === roomData.cardWinner;
@@ -454,14 +454,13 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       <div className="opponent-grid-wrapper">
         <div className="opponent-grid">
           {roomData.players.map((player) => {
-            const isMe = player.id === username;
             return (
               <div key={player.id} className={`opponent-card ${player.id === roomData.currentPlayer ? "current" : ""} ${player.connected ? "" : "offline"}`}>
                 {roomData.marktPhase === MARKT_PHASE.CALCPOINTS && <span className="opponent-card-points">{player?.totalPoints} Pkt</span>}
                 <span className="opponent-card-name">
-                  {isMe && "› "}
-                  {player.username ?? player.id}
-                  {isMe && " ‹"}
+                  {player.id === myPlayer.id && "› "}
+                  {player.id}
+                  {player.id === myPlayer.id && " ‹"}
                 </span>
                 <div className="opponent-fruit-row">
                   {Object.values(
@@ -471,19 +470,18 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
                       else acc[c.fruitId].count++;
                       return acc;
                     }, {}),
-                  ).map((f) => (
-                    <div key={f.name} className={`opponent-fruit-chip ${f.golden && f.count === 0 ? "opponent-fruit-chip--golden" : ""}`}>
-                      <img src={`/fruits/${f.name}.png`} alt={f.name} />
-                      <span>{f.value}</span>
-                      {f.count > 1 && <span className="opponent-fruit-count">×{f.count}</span>}
-                      {f.golden && <span className="opponent-fruit-golden">✨</span>}
+                  ).map((c) => (
+                    <div key={c.name} className={`opponent-fruit-chip ${c.golden ? "opponent-fruit-chip--golden" : ""}`}>
+                      <img src={`/fruits/${c.name}.png`} alt={c.name} />
+                      <span>{c.value}</span>
+                      {c.count > 0 && <span className="opponent-fruit-count">×{c.count}</span>}
                     </div>
                   ))}
                 </div>
                 <div className="opponent-card-info">
                   <span> {player.hand?.length ?? 0} 🃏</span>
                   <span>|</span>
-                  <span>💰 {Object.values(player.chips).reduce((s, c) => s + c, 0)}</span>
+                  <span>🪙 {Object.values(player.chips).reduce((s, c) => s + c, 0)}</span>
                 </div>
               </div>
             );
@@ -514,9 +512,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       </div>
 
       {/* HAGGLE */}
-      {(roomData.marktPhase === MARKT_PHASE.HAGGLE || roomData.marktPhase === MARKT_PHASE.HAGGLEREVEAL) && roomData.haggle && (
-        <HaggleView haggle={roomData.haggle} marktPhase={roomData.marktPhase} CHIP_FARBEN={CHIP_FARBEN} />
-      )}
+      {(roomData.marktPhase === MARKT_PHASE.HAGGLE || roomData.marktPhase === MARKT_PHASE.HAGGLEREVEAL) && <HaggleView roomData={roomData} CHIP_FARBEN={CHIP_FARBEN} />}
 
       {/* BANANACHIPS */}
 
