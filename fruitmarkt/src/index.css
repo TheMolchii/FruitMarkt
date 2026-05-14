@@ -67,6 +67,15 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.btn-round {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
 /* STATUS BANNER */
 .status-banner {
   background: var(--surface-2);
@@ -149,6 +158,22 @@ button:disabled {
   color: var(--primary-light);
 }
 
+.bid-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* CHIPS */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 8px 0;
+}
+
 /* ACTION BUTTONS */
 .action-bar {
   display: grid;
@@ -157,9 +182,16 @@ button:disabled {
 }
 
 /* DECK AREA */
+.current-card--golden {
+  background: linear-gradient(135deg, #ffe066, #ffd700, #ffb300);
+  border-color: #c8960c;
+  color: #3a2500;
+}
+
 .current-card {
-  width: 80px;
-  height: 112px;
+  position: relative;
+  width: 120px;
+  height: 168px;
   border-radius: var(--border-radius);
   border: 1px solid var(--primary);
   background: var(--surface);
@@ -168,24 +200,53 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 6px;
+  padding: 8px;
 }
 
 .current-card img {
-  width: 48px;
-  height: 48px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
 }
 
 .current-card-name {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  transform: translateX(-50%);
   font-weight: bold;
   font-size: 0.8rem;
   text-align: center;
+  white-space: nowrap;
 }
 
-.current-card-value {
+.current-card-corner {
+  position: absolute;
+  font-weight: bold;
+  font-size: 1rem;
   color: var(--text-muted);
-  font-size: 0.75rem;
+}
+
+.current-card-corner.top-left {
+  top: 8px;
+  left: 10px;
+}
+
+.current-card-corner.top-right {
+  top: 8px;
+  right: 10px;
+}
+
+.current-card-corner.bottom-left {
+  bottom: 8px;
+  left: 10px;
+  transform: rotate(180deg);
+}
+
+.current-card-corner.bottom-right {
+  bottom: 8px;
+  right: 10px;
+  transform: rotate(180deg);
 }
 
 .deck-area {
@@ -195,10 +256,31 @@ button:disabled {
   align-items: center;
 }
 
+.auction-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 168px;
+  gap: 6px;
+}
+
+.auction-timer-bidder {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.auction-timer-value {
+  font-size: 5rem;
+  font-weight: bold;
+  line-height: 1;
+  color: var(--primary);
+}
+
 .deck-card {
   position: relative;
-  width: 80px;
-  height: 112px;
+  width: 120px;
+  height: 168px;
   border-radius: var(--border-radius);
   overflow: hidden;
   border: 1px solid var(--border);
@@ -220,4 +302,96 @@ button:disabled {
   font-weight: bold;
   color: white;
   text-shadow: 0 0 6px black;
+}
+
+/* CHIPS */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.chip {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.75rem;
+  color: white;
+  user-select: none;
+  flex-shrink: 0;
+  border: 3px solid var(--chip-color, gray);
+  background: var(--chip-color, gray);
+  cursor: grab;
+}
+
+.chip.empty {
+  background: var(--surface-2);
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.chip.disabled {
+  cursor: not-allowed;
+}
+
+.chip-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: var(--text);
+}
+
+/* EINSATZBEREICH */
+.einsatzbereich {
+  border: 2px dashed var(--border);
+  border-radius: var(--border-radius);
+  padding: 12px;
+  min-height: 140px;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+}
+
+.einsatzbereich.over {
+  background: var(--primary);
+  border-color: var(--primary-light);
+}
+
+.einsatzbereich-placeholder {
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.einsatzbereich-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.einsatzbereich-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }

@@ -1,45 +1,62 @@
 import { useState, useRef, useEffect } from "react";
 import { Toast } from "primereact/toast";
-import { CHIPS, MARKT_PHASE } from "./constants";
+import { CHIPS, MARKT_PHASE, CHIP_FARBEN } from "./constants";
 import { DndContext } from "@dnd-kit/core";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { Dialog } from "primereact/dialog";
 import { motion, AnimatePresence } from "framer-motion";
 
-const Chip = ({ wert, count }) => {
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: `chip-${wert}` });
+const Chip = ({ wert, count, disabled }) => {
+  const { attributes, listeners, setNodeRef, transform } = useDraggable({
+    id: `chip-${wert}`,
+    disabled: disabled || count === 0,
+  });
+
   const style = {
     transform: transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
-    width: 60,
-    height: 60,
-    borderRadius: "50%",
-    border: "3px solid black",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontWeight: "bold",
-    cursor: "grab",
-    userSelect: "none",
-    background: "#7c3aed",
+    "--chip-color": CHIP_FARBEN[wert] ?? "gray",
+    zIndex: transform ? 999 : "auto",
   };
+
   return (
-    <div style={{ position: "relative", display: "inline-block" }}>
-      <div ref={setNodeRef} style={style} {...listeners} {...attributes}>
-        {wert}
-      </div>
-      <span style={{ position: "absolute", top: -6, right: -6, background: "red", borderRadius: "50%", fontSize: 10, padding: "1px 4px" }}>{count}</span>
+    <div ref={setNodeRef} style={style} className={`chip ${count === 0 ? "empty" : ""} ${disabled ? "disabled" : ""}`} {...listeners} {...attributes}>
+      <span>{wert}</span>
+      <span className="chip-count">{count}</span>
     </div>
   );
 };
 
-const Einsatzbereich = () => {
+const Einsatzbereich = ({ ausgewählt, gesamt, anzahl, benötigteAnzahl, benötigterBetrag }) => {
   const { setNodeRef, isOver } = useDroppable({ id: "einsatz" });
+
   return (
-    <div ref={setNodeRef} style={{ background: isOver ? "green" : "gray" }}>
-      <br />
-      Chip hier ablegen
-      <br />
-      <br />
+    <div ref={setNodeRef} className={`einsatzbereich ${isOver ? "over" : ""}`}>
+      {/* Oben: Benötigt */}
+      <div className="einsatzbereich-info" style={{ marginBottom: 8 }}>
+        <span>{benötigteAnzahl === 0 ? "" : "Benötigt:" + benötigteAnzahl}</span>
+        <span style={{ color: benötigterBetrag > 0 ? "var(--danger)" : "var(--text-muted)" }}>Benötigt: {benötigterBetrag} 💰</span>
+      </div>
+
+      {anzahl === 0 ? (
+        <p className="einsatzbereich-placeholder">Chips hier ablegen</p>
+      ) : (
+        <div className="einsatzbereich-chips">
+          {Object.entries(ausgewählt)
+            .filter(([, n]) => n > 0)
+            .map(([val, n]) => (
+              <div key={val} className="chip" style={{ "--chip-color": CHIP_FARBEN[Number(val)] ?? "gray", cursor: "default" }}>
+                <span>{val}</span>
+                <span className="chip-count">{n}</span>
+              </div>
+            ))}
+        </div>
+      )}
+
+      {/* Unten: Ausgewählt */}
+      <div className="einsatzbereich-info" style={{ marginTop: "auto" }}>
+        <span>Anzahl: {anzahl}</span>
+        <span style={{ color: gesamt >= benötigterBetrag ? "var(--success)" : "var(--danger)" }}>Gesamt: {gesamt} 💰</span>
+      </div>
     </div>
   );
 };
@@ -55,15 +72,18 @@ const CurrentCard = ({ card }) => {
   return (
     <motion.div
       key={card.cardId}
-      className="current-card"
+      className={`current-card${card.golden ? " current-card--golden" : ""}`}
       initial={{ rotateY: 90 }}
       animate={{ rotateY: 0 }}
       transition={{ duration: 0.8, ease: "easeOut" }}
       style={{ transformPerspective: 600 }}
     >
-      <img src={`/fruits/${card.name}.png`} alt={card.name} />
       <span className="current-card-name">{card.name}</span>
-      <span className="current-card-value">{card.value} 💰</span>
+      <span className="current-card-corner top-left">{card.value}</span>
+      <span className="current-card-corner top-right">{card.value}</span>
+      <img src={`/fruits/${card.name}.png`} alt={card.name} />
+      <span className="current-card-corner bottom-left">{card.value}</span>
+      <span className="current-card-corner bottom-right">{card.value}</span>
     </motion.div>
   );
 };
@@ -115,6 +135,26 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
   const gemeinsameFrüchte = haggleTarget?.hand
     .filter((c) => !c.golden && myFruitIds.has(c.fruitId))
     .filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index); // Duplikate raus
+
+  const verfügbareChips = Object.fromEntries(Object.entries(myPlayer.chips).map(([val, count]) => [val, count - (ausgewählt[val] ?? 0)]));
+  const ausgewähltGesamt = Object.entries(ausgewählt).reduce((s, [v, n]) => s + Number(v) * n, 0);
+  const ausgewähltAnzahl = Object.values(ausgewählt).reduce((s, n) => s + n, 0);
+  const benötigterBetrag = (() => {
+    switch (roomData.marktPhase) {
+      case MARKT_PHASE.PAYUP:
+        return roomData.highestBid;
+      default:
+        return 0;
+    }
+  })();
+  const benötigteAnzahl = (() => {
+    switch (roomData.marktPhase) {
+      case MARKT_PHASE.GOLD_POST:
+        return roomData.goldCardStoppedAt;
+      default:
+        return 0;
+    }
+  })();
 
   // ─────────────────────────────────────────
   // EFFECTS
@@ -285,8 +325,16 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           <span className="deck-card-count">{roomData.deckCount}</span>
         </div>
         <CurrentCard card={roomData.currentCards?.[0]} />
+        {auctionTimer > 0 && (
+          <div className="auction-timer">
+            <span className="auction-timer-bidder">{roomData.highestBidder}</span>
+            <span className="auction-timer-value">{auctionTimer}</span>
+            <span className="auction-timer-bidder">{roomData.highestBid} 💰</span>
+          </div>
+        )}
       </div>
 
+      {/* ACTION BAR */}
       <div className="action-bar">
         <button onClick={() => sendAction("DRAW_CARD")} disabled={roomData.marktPhase !== MARKT_PHASE.IDLE || roomData.currentPlayer !== myPlayer.id}>
           Karte ziehen
@@ -296,7 +344,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         </button>
       </div>
 
-      {/* DECIVE CARDWINNER */}
+      {/* DECIDE CARDWINNER */}
       {roomData.marktPhase === MARKT_PHASE.POSTAUCTION && roomData.currentPlayer === myPlayer.id && (
         <div className="action-bar">
           <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>
@@ -304,16 +352,18 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         </div>
       )}
 
+      {/* BID CHIPS */}
       {roomData.marktPhase === MARKT_PHASE.AUCTION && roomData.currentPlayer !== myPlayer.id && (
-        <div className="chip-bar">
-          BID
-          {CHIPS.map((value) => (
-            <button key={value} onClick={() => sendAction("BID", { offer: value })}>
+        <div className="bid-chip-bar">
+          {CHIPS.filter((value) => value !== 0).map((value) => (
+            <button key={value} className="btn-round" onClick={() => sendAction("BID", { offer: value })}>
               {value}
             </button>
           ))}
         </div>
       )}
+
+      {/* BANANA BID */}
       {roomData.marktPhase === MARKT_PHASE.BANANA_CARD && roomData.bananaPlayer === myPlayer.id && (
         <div className="chip-bar">
           {CHIPS.map((value) => (
@@ -331,29 +381,36 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           </button>
         </div>
       )}
-      {showChipBar && (
-        <DndContext onDragEnd={handleDrop}>
-          <div className="chip-bar">
-            PAYUP
-            {Object.entries(myPlayer.chips).map(([value, count]) => (
-              <Chip key={value} wert={Number(value)} count={count} />
-            ))}
-          </div>
-          <Einsatzbereich />
-          <p>Gesamt: {Object.entries(ausgewählt).reduce((s, [v, n]) => s + Number(v) * n, 0)}</p>
-          <div className="chip-bar">
-            <button
-              onClick={() => {
-                sendAction("SENDCHIPS", { chips: ausgewählt });
-                setAusgewählt({});
-              }}
-            >
-              Senden
-            </button>
-            <button onClick={() => setAusgewählt({})}>Reset</button>
-          </div>
-        </DndContext>
-      )}
+
+      <DndContext onDragEnd={handleDrop}>
+        {/* Einsatzbereich - nur wenn showChipBar */}
+        {showChipBar && (
+          <>
+            <div className="action-bar">
+              <button
+                onClick={() => {
+                  sendAction("SENDCHIPS", { chips: ausgewählt });
+                  setAusgewählt({});
+                }}
+                disabled={ausgewähltAnzahl === 0}
+              >
+                Senden
+              </button>
+              <button onClick={() => setAusgewählt({})} disabled={ausgewähltAnzahl === 0}>
+                Reset
+              </button>
+            </div>
+            <Einsatzbereich ausgewählt={ausgewählt} gesamt={ausgewähltGesamt} anzahl={ausgewähltAnzahl} benötigteAnzahl={benötigteAnzahl} benötigterBetrag={benötigterBetrag} />
+          </>
+        )}
+        {/* Verfügbare Chips - immer sichtbar */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+          {Object.entries(verfügbareChips).map(([value, count]) => (
+            <Chip key={value} wert={Number(value)} count={count} disabled={!showChipBar} />
+          ))}
+        </div>
+      </DndContext>
+
       {roomData.marktPhase === MARKT_PHASE.GOLD_CARD && (
         <button
           onClick={() => {
@@ -390,22 +447,24 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         </div>
       )}
 
-      {/* HAND */}
-      <div className="hand">
-        Eigene Hand
-        <div className="chip-bar">
-          {Object.entries(myPlayer.chips).map(([value, count]) => (
-            <Chip key={value} wert={Number(value)} count={count} />
-          ))}
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap" }}>
-          {[...myPlayer.hand]
-            .sort((a, b) => a.fruitId - b.fruitId)
-            .map((c, index) => (
-              <Card key={`${c.cardId}-${index}`} card={c} />
+      {/* HAND BACKUP */}
+      {1 === 2 && (
+        <div className="hand">
+          Eigene Hand
+          <div className="chip-bar">
+            {Object.entries(myPlayer.chips).map(([value, count]) => (
+              <Chip key={value} wert={Number(value)} count={count} />
             ))}
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap" }}>
+            {[...myPlayer.hand]
+              .sort((a, b) => a.fruitId - b.fruitId)
+              .map((c, index) => (
+                <Card key={`${c.cardId}-${index}`} card={c} />
+              ))}
+          </div>
         </div>
-      </div>
+      )}
       {/* DEBUG */}
       <details className="debug">
         <summary>🔍 Debug</summary>
