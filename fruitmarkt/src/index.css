@@ -7,22 +7,22 @@
 }
 
 :root {
-  --bg: #0f0f1a;
-  --surface: #1a1a2e;
-  --surface-2: #252540;
+  --bg: #2020d2;
+  --surface: #7c7cc7;
+  --surface-2: #1818d4;
   --primary: #7c3aed;
   --primary-light: #a855f7;
   --danger: #dc2626;
   --success: #16a34a;
   --text: #e2e8f0;
-  --text-muted: #94a3b8;
-  --border: #2e2e4a;
+  --text-muted: #060606;
+  --border: #050515;
   --border-radius: 12px;
   --gap: 12px;
 }
 
 body {
-  background: var(--bg);
+  background: var(--bg) url("/fruitBG.png") center / cover fixed;
   color: var(--text);
   font-family: "Segoe UI", system-ui, sans-serif;
   min-height: 100svh;
@@ -436,4 +436,72 @@ button:disabled {
 
 .success {
   color: var(--success);
+}
+
+/* HAND */
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hand-row {
+  display: flex;
+  align-items: center;
+}
+
+.hand-card {
+  position: relative;
+  width: 56px;
+  height: 80px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.hand-card--golden {
+  border-color: gold;
+  background: #f3c612;
+}
+
+.hand-card img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.hand-card-corner {
+  position: absolute;
+  font-size: 0.6rem;
+  font-weight: bold;
+  color: var(--text-muted);
+}
+
+.hand-card-corner.top-left {
+  top: 3px;
+  left: 4px;
+}
+
+.hand-card-corner.bottom-right {
+  bottom: 3px;
+  right: 4px;
+}
+
+.debug {
+  background: #0a0a0a;
+  border-radius: var(--border-radius);
+  padding: 8px 12px;
+}
+
+.debug pre {
+  color: #e2e8f0;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-all;
 }

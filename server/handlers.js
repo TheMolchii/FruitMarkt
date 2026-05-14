@@ -35,10 +35,12 @@ const actionHandlers = {
     // room.client.players[1].hand.push(room.server.deck.pop());
 
     const players = room.client.players;
-    room.server.deck.forEach((c, i) => {
-      players[i % players.length].hand.push(c);
+    const chunkSize = Math.ceil(room.server.deck.length / players.length);
+    players.forEach((p, i) => {
+      p.hand.push(...room.server.deck.slice(i * chunkSize, (i + 1) * chunkSize));
     });
     room.server.deck = [];
+    room.client.deckCount = room.server.deck.length;
 
     //Warte 3 sek bis Spiel losgeht
     setTimeout(() => {
@@ -240,7 +242,6 @@ const actionHandlers = {
           //clear room.haggle
           resetIDLE(room);
           nextPlayer(room);
-          room.client.marktPhase = MARKT_PHASE.IDLE;
           roomUpdate(io, room);
         })();
       }

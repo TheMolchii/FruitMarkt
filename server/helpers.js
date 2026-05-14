@@ -1,16 +1,30 @@
 const { FRUITS } = require("./cardData");
+const { MARKT_PHASE } = require("./constants");
 
 const getPlayerById = (room, id) => room.client.players.find((p) => p.id === id);
 
+const canHaggle = (player, allPlayers) => {
+  const myFruitIds = new Set(player.hand.filter((c) => !c.golden).map((c) => c.fruitId));
+  return allPlayers.some((p) => p.id !== player.id && p.hand.some((c) => !c.golden && myFruitIds.has(c.fruitId)));
+};
+
 const nextPlayer = (room) => {
-  const currentIndex = room.client.players.findIndex((p) => p.id === room.client.currentPlayer);
+  const players = room.client.players;
+  const currentIndex = players.findIndex((p) => p.id === room.client.currentPlayer);
+  const rotated = players.slice(currentIndex + 1).concat(players.slice(0, currentIndex + 1));
 
-  const next = room.client.players
-    .slice(currentIndex + 1)
-    .concat(room.client.players.slice(0, currentIndex + 1))
-    .find((p) => p.connected);
-
-  if (next) room.client.currentPlayer = next.id;
+  if (room.server.deck.length > 0) {
+    const next = rotated.find((p) => p.connected);
+    if (next) room.client.currentPlayer = next.id;
+  } else {
+    const next = rotated.find((p) => p.connected && canHaggle(p, players));
+    if (next) {
+      room.client.currentPlayer = next.id;
+    } else {
+      room.client.currentPlayer = room.client.players.find((p) => p.hand.some((c) => c.fruitId === 1))?.id;
+      room.client.marktPhase = MARKT_PHASE.ENDGAME;
+    }
+  }
 };
 
 const shuffle = (deck) => {
@@ -40,6 +54,7 @@ const buildDeck = () => {
   // cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
   // cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
 
+  return cards;
   return shuffle(cards);
 };
 

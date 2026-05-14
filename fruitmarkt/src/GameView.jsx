@@ -91,6 +91,17 @@ const CurrentCard = ({ card }) => {
   );
 };
 
+const HandCard = ({ card, index }) => (
+  <div
+    className={`hand-card ${card.golden ? "hand-card--golden" : ""}`}
+    style={{ marginLeft: index === 0 ? 0 : -20 }} // übereinanderlegen
+  >
+    <span className="hand-card-corner top-left">{card.value}</span>
+    <img src={`/fruits/${card.name}.png`} alt={card.name} />
+    <span className="hand-card-corner bottom-right">{card.value}</span>
+  </div>
+);
+
 const HaggleView = ({ haggle, marktPhase, CHIP_FARBEN }) => {
   const isReveal = marktPhase === MARKT_PHASE.HAGGLEREVEAL;
 
@@ -182,7 +193,18 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     }
   })();
 
-  // BERECHNETE WERTE
+  const gruppiertHand = myPlayer.hand.reduce((groups, card) => {
+    const key = card.fruitId;
+    if (!groups[key]) groups[key] = [];
+    // Goldene Karte vorne
+    if (card.golden) groups[key].unshift(card);
+    else groups[key].push(card);
+    return groups;
+  }, {});
+
+  // Nach fruitId sortiert
+  const sortiertGruppen = Object.entries(gruppiertHand).sort(([a], [b]) => Number(a) - Number(b));
+
   const giveCardVisible =
     (roomData.marktPhase === MARKT_PHASE.POSTAUCTION && roomData.currentPlayer === myPlayer.id) ||
     (roomData.marktPhase === MARKT_PHASE.GOLD_POST && myPlayer.id === roomData.cardBuyer);
@@ -417,6 +439,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
                   {player.username ?? player.id}
                   {isMe && " ‹"}
                 </span>
+                // zeige alle Karten in Miniaturansicht des spielers an und gruppiere nach fruchtID der Karten ohne einbrechnung der Goldenen Karten.
                 <div className="opponent-card-info">
                   <span> {player.hand?.length ?? 0} 🃏</span>
                   <span>|</span>
@@ -434,9 +457,11 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           <img src="/back_card.png" alt="Deck" />
           <span className="deck-card-count">{roomData.deckCount}</span>
         </div>
-        <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-          {roomData.currentCards?.map((card) => (
-            <CurrentCard key={card.cardId} card={card} />
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          {roomData.currentCards?.map((card, index) => (
+            <div key={card.cardId} style={{ marginLeft: index === 0 ? 0 : -70 }}>
+              <CurrentCard key={card.cardId} card={card} />
+            </div>
           ))}
         </div>
         {showTimer && (
@@ -457,7 +482,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
 
       {/* ACTION BAR */}
       <div className="action-bar">
-        <button onClick={() => sendAction("DRAW_CARD")} disabled={roomData.marktPhase !== MARKT_PHASE.IDLE || roomData.currentPlayer !== myPlayer.id}>
+        <button onClick={() => sendAction("DRAW_CARD")} disabled={roomData.marktPhase !== MARKT_PHASE.IDLE || roomData.currentPlayer !== myPlayer.id || roomData.deckCount === 0}>
           Karte ziehen
         </button>
         <button onClick={() => setDialogSelPlayerV(true)} disabled={roomData.marktPhase !== MARKT_PHASE.IDLE || roomData.currentPlayer !== myPlayer.id}>
@@ -473,6 +498,9 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           STOP
         </button>
       )}
+      {/* DECIDE BANANA SCORE */}
+      {roomData.marktPhase === MARKT_PHASE.ENDGAME && roomData.currentPlayer === myPlayer.id && <button>Frucht zum negieren der Banane</button>}
+
       {/* DECIDE CARDWINNER */}
       {giveCardBar}
 
@@ -530,13 +558,13 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
 
       {/* Spielerhand */}
       <div className="hand">
-        <div style={{ display: "flex", flexWrap: "wrap" }}>
-          {[...myPlayer.hand]
-            .sort((a, b) => a.fruitId - b.fruitId)
-            .map((c) => (
-              <CurrentCard key={c.cardId} card={c} />
+        {sortiertGruppen.map(([fruitId, cards]) => (
+          <div key={fruitId} className="hand-row">
+            {cards.map((card, index) => (
+              <HandCard key={card.cardId} card={card} index={index} />
             ))}
-        </div>
+          </div>
+        ))}
       </div>
 
       {/* DEBUG */}
