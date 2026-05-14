@@ -29,19 +29,23 @@ const Chip = ({ wert, count, disabled }) => {
 const Einsatzbereich = ({ ausgewählt, gesamt, anzahl, benötigteAnzahl, benötigterBetrag }) => {
   const { setNodeRef, isOver } = useDroppable({ id: "einsatz" });
 
+  const topLeft = benötigteAnzahl > 0 ? `Benötigt: ${benötigteAnzahl}` : null;
+  const topRight = benötigterBetrag > 0 ? `${benötigterBetrag} 💰` : null;
+  const bottomLeft = benötigteAnzahl > 0 ? `Anzahl: ${anzahl}` : null;
+  const bottomRight = benötigterBetrag > 0 ? `Gesamt: ${gesamt} 💰` : null;
+
   return (
     <div ref={setNodeRef} className={`einsatzbereich ${isOver ? "over" : ""}`}>
-      {/* Oben: Benötigt */}
       <div className="einsatzbereich-info" style={{ marginBottom: 8 }}>
-        <span>{benötigteAnzahl === 0 ? "" : "Benötigt:" + benötigteAnzahl}</span>
-        <span style={{ color: benötigterBetrag > 0 ? "var(--danger)" : "var(--text-muted)" }}>Benötigt: {benötigterBetrag} 💰</span>
+        <span className={`einsatzbereich-label ${topLeft ? "danger" : ""}`}>{topLeft}</span>
+        <span className={`einsatzbereich-label ${topRight ? "danger" : ""}`}>{topRight}</span>
       </div>
 
       {anzahl === 0 ? (
         <p className="einsatzbereich-placeholder">Chips hier ablegen</p>
       ) : (
         <div className="einsatzbereich-chips">
-          {Object.entries(ausgewählt)
+          {Object.entries(ausgewählt ?? {})
             .filter(([, n]) => n > 0)
             .map(([val, n]) => (
               <div key={val} className="chip" style={{ "--chip-color": CHIP_FARBEN[Number(val)] ?? "gray", cursor: "default" }}>
@@ -52,10 +56,9 @@ const Einsatzbereich = ({ ausgewählt, gesamt, anzahl, benötigteAnzahl, benöti
         </div>
       )}
 
-      {/* Unten: Ausgewählt */}
       <div className="einsatzbereich-info" style={{ marginTop: "auto" }}>
-        <span>Anzahl: {anzahl}</span>
-        <span style={{ color: gesamt >= benötigterBetrag ? "var(--success)" : "var(--danger)" }}>Gesamt: {gesamt} 💰</span>
+        <span className={`einsatzbereich-label ${bottomLeft ? (anzahl >= benötigteAnzahl ? "success" : "danger") : ""}`}>{bottomLeft}</span>
+        <span className={`einsatzbereich-label ${bottomRight ? (gesamt >= benötigterBetrag ? "success" : "danger") : ""}`}>{bottomRight}</span>
       </div>
     </div>
   );
@@ -88,26 +91,48 @@ const CurrentCard = ({ card }) => {
   );
 };
 
-const Card = ({ card }) => (
-  <div
-    style={{
-      display: "inline-flex",
-      flexDirection: "column",
-      alignItems: "center",
-      width: 80,
-      border: card.golden ? "2px solid gold" : "2px solid #555",
-      borderRadius: 8,
-      padding: 6,
-      margin: 4,
-      background: card.golden ? "#fffbe6" : "#1e1e1e",
-      color: card.golden ? "#000" : "#fff",
-    }}
-  >
-    <span style={{ fontSize: 11, fontWeight: "bold", marginBottom: 4 }}>{card.name}</span>
-    <img src={card.golden ? `/fruits/${card.name}.png` : `/fruits/${card.name}.png`} alt={card.name} style={{ width: 60, height: 60, objectFit: "contain" }} />
-    <span style={{ fontSize: 12, marginTop: 4 }}>{card.value}</span>
-  </div>
-);
+const HaggleView = ({ haggle, marktPhase, CHIP_FARBEN }) => {
+  const isReveal = marktPhase === MARKT_PHASE.HAGGLEREVEAL;
+
+  const ChipBlind = ({ chips }) => {
+    const allChips = Object.entries(chips).flatMap(([val, count]) => Array(count).fill(Number(val)));
+
+    return (
+      <div className="haggle-chips">
+        {allChips.map((val, i) => (
+          <motion.div
+            key={`${i}-${isReveal}`}
+            className="chip"
+            style={{
+              "--chip-color": isReveal ? (CHIP_FARBEN[val] ?? "gray") : "var(--surface-2)",
+              cursor: "default",
+              border: "3px solid var(--border)",
+            }}
+            initial={{ rotateX: -90 }}
+            animate={{ rotateX: 0 }}
+            transition={{ duration: 0.5, delay: i * 0.1 }}
+          >
+            <span>{isReveal ? val : "?"}</span>
+          </motion.div>
+        ))}
+        {allChips.length === 0 && <span style={{ color: "var(--text-muted)", fontSize: "0.8rem" }}>Keine Chips</span>}
+      </div>
+    );
+  };
+
+  return (
+    <div className="haggle-view">
+      <div className="haggle-participant">
+        <span className="haggle-participant-name">🛒 {haggle.buyer.id}</span>
+        <ChipBlind chips={haggle.buyer.chips} />
+      </div>
+      <div className="haggle-participant">
+        <span className="haggle-participant-name">🏪 {haggle.seller.id}</span>
+        <ChipBlind chips={haggle.seller.chips} />
+      </div>
+    </div>
+  );
+};
 
 const GameView = ({ roomData, socket, sendAction, message, username }) => {
   // ─────────────────────────────────────────
@@ -150,11 +175,19 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
   const benötigteAnzahl = (() => {
     switch (roomData.marktPhase) {
       case MARKT_PHASE.GOLD_POST:
+      case MARKT_PHASE.GOLD_PAYUP:
         return roomData.goldCardStoppedAt;
       default:
         return 0;
     }
   })();
+
+  // BERECHNETE WERTE
+  const giveCardVisible =
+    (roomData.marktPhase === MARKT_PHASE.POSTAUCTION && roomData.currentPlayer === myPlayer.id) ||
+    (roomData.marktPhase === MARKT_PHASE.GOLD_POST && myPlayer.id === roomData.cardBuyer);
+
+  const giveCardReceiver = roomData.marktPhase === MARKT_PHASE.POSTAUCTION ? roomData.highestBidder : roomData.cardSeller;
 
   // ─────────────────────────────────────────
   // EFFECTS
@@ -229,13 +262,26 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
   // HANDLER
   // ─────────────────────────────────────────
   const handleDrop = (event) => {
+    //if (!event.over) return;
+
     const wert = Number(event.active.id.replace("chip-", ""));
-    setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));
+
+    switch (roomData.marktPhase) {
+      case MARKT_PHASE.PAYUP:
+        setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));
+        break;
+      case MARKT_PHASE.BANANA_CARD:
+        sendAction("BANANA_PAY", { offer: wert });
+        break;
+      default:
+        setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));
+        break;
+    }
   };
   // ─────────────────────────────────────────
   // SICHTBARKEIT
   // ─────────────────────────────────────────
-  const isChipBarVisible = () => {
+  const isEinatzbereichVisible = () => {
     switch (roomData.marktPhase) {
       case MARKT_PHASE.PAYUP:
         return roomData.cardWinner === myPlayer.id;
@@ -245,9 +291,64 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         } else if (myPlayer.id === roomData.haggle?.seller.id) {
           return Object.keys(roomData.haggle?.buyer.chips ?? {}).length > 0;
         }
+      case MARKT_PHASE.GOLD_PAYUP:
+        return myPlayer.id === roomData.cardWinner;
     }
   };
-  const showChipBar = isChipBarVisible();
+  const showEinsatzbereich = isEinatzbereichVisible();
+  const isBananaPhase = roomData.marktPhase === MARKT_PHASE.BANANA_CARD && roomData.bananaPlayer === myPlayer.id;
+  const chipBarActive = isBananaPhase || isEinatzbereichVisible();
+
+  const isTimerVisible = () => {
+    switch (roomData.marktPhase) {
+      case MARKT_PHASE.PAYUP:
+      case MARKT_PHASE.AUCTION:
+      case MARKT_PHASE.POSTAUCTION:
+      case MARKT_PHASE.GOLD_CARD:
+      case MARKT_PHASE.GOLD_POST:
+      case MARKT_PHASE.GOLD_PAYUP:
+        return true;
+        break;
+      default:
+        return false;
+    }
+  };
+  const getHighesBidder = () => {
+    switch (roomData.marktPhase) {
+      case MARKT_PHASE.PAYUP:
+      case MARKT_PHASE.AUCTION:
+      case MARKT_PHASE.POSTAUCTION:
+        return roomData.highestBidder;
+
+      case MARKT_PHASE.GOLD_CARD:
+      case MARKT_PHASE.GOLD_POST:
+      case MARKT_PHASE.GOLD_PAYUP:
+        return roomData.cardSeller;
+
+      default:
+        return "";
+    }
+  };
+  const getBidValue = () => {
+    switch (roomData.marktPhase) {
+      case MARKT_PHASE.PAYUP:
+      case MARKT_PHASE.AUCTION:
+      case MARKT_PHASE.POSTAUCTION:
+        return roomData.highestBid;
+
+      case MARKT_PHASE.GOLD_CARD:
+      case MARKT_PHASE.GOLD_POST:
+      case MARKT_PHASE.GOLD_PAYUP:
+        return roomData.goldCardStoppedAt;
+
+      default:
+        return "";
+    }
+  };
+
+  const showTimer = isTimerVisible();
+  const highestBidder = getHighesBidder();
+  const bidAmount = getBidValue();
 
   // ─────────────────────────────────────────
   // JSX VARIABLEN
@@ -285,7 +386,16 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       ))}
     </Dialog>
   );
+  const giveCardBar = giveCardVisible ? (
+    <div className="action-bar">
+      <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>
+      <button onClick={() => sendAction("GIVECARD", { cardWinner: giveCardReceiver })}>An Käufer</button>
+    </div>
+  ) : null;
 
+  // ─────────────────────────────────────────
+  // RETURN
+  // ─────────────────────────────────────────
   return (
     <div className="gameview">
       <Toast ref={toast} position="bottom-center" />
@@ -324,15 +434,26 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           <img src="/back_card.png" alt="Deck" />
           <span className="deck-card-count">{roomData.deckCount}</span>
         </div>
-        <CurrentCard card={roomData.currentCards?.[0]} />
-        {auctionTimer > 0 && (
+        <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+          {roomData.currentCards?.map((card) => (
+            <CurrentCard key={card.cardId} card={card} />
+          ))}
+        </div>
+        {showTimer && (
           <div className="auction-timer">
-            <span className="auction-timer-bidder">{roomData.highestBidder}</span>
-            <span className="auction-timer-value">{auctionTimer}</span>
-            <span className="auction-timer-bidder">{roomData.highestBid} 💰</span>
+            <span className="auction-timer-bidder">{highestBidder}</span>
+            <span className="auction-timer-value">{auctionTimer > 0 ? auctionTimer : ""}</span>
+            <span className="auction-timer-bidder">{bidAmount}</span>
           </div>
         )}
       </div>
+
+      {/* HAGGLE */}
+      {(roomData.marktPhase === MARKT_PHASE.HAGGLE || roomData.marktPhase === MARKT_PHASE.HAGGLEREVEAL) && roomData.haggle && (
+        <HaggleView haggle={roomData.haggle} marktPhase={roomData.marktPhase} CHIP_FARBEN={CHIP_FARBEN} />
+      )}
+
+      {/* BANANACHIPS */}
 
       {/* ACTION BAR */}
       <div className="action-bar">
@@ -343,14 +464,17 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
           Handeln
         </button>
       </div>
-
-      {/* DECIDE CARDWINNER */}
-      {roomData.marktPhase === MARKT_PHASE.POSTAUCTION && roomData.currentPlayer === myPlayer.id && (
-        <div className="action-bar">
-          <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>
-          <button onClick={() => sendAction("GIVECARD", { cardWinner: roomData.highestBidder })}>An Käufer</button>
-        </div>
+      {roomData.marktPhase === MARKT_PHASE.GOLD_CARD && roomData.currentPlayer !== myPlayer.id && (
+        <button
+          onClick={() => {
+            sendAction("GOLDCARDSTOP");
+          }}
+        >
+          STOP
+        </button>
       )}
+      {/* DECIDE CARDWINNER */}
+      {giveCardBar}
 
       {/* BID CHIPS */}
       {roomData.marktPhase === MARKT_PHASE.AUCTION && roomData.currentPlayer !== myPlayer.id && (
@@ -365,26 +489,19 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
 
       {/* BANANA BID */}
       {roomData.marktPhase === MARKT_PHASE.BANANA_CARD && roomData.bananaPlayer === myPlayer.id && (
-        <div className="chip-bar">
-          {CHIPS.map((value) => (
-            <button key={value} onClick={() => sendAction("BANANA_PAY", { offer: value })}>
-              {value}
-            </button>
-          ))}
-          <button
-            key="TAKE_BANANA"
-            onClick={() => {
-              sendAction("BANANA_TAKE");
-            }}
-          >
-            Banane Nehmen
-          </button>
-        </div>
+        <button
+          key="TAKE_BANANA"
+          onClick={() => {
+            sendAction("BANANA_TAKE");
+          }}
+        >
+          Banane Nehmen
+        </button>
       )}
 
       <DndContext onDragEnd={handleDrop}>
         {/* Einsatzbereich - nur wenn showChipBar */}
-        {showChipBar && (
+        {showEinsatzbereich && (
           <>
             <div className="action-bar">
               <button
@@ -406,65 +523,22 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         {/* Verfügbare Chips - immer sichtbar */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
           {Object.entries(verfügbareChips).map(([value, count]) => (
-            <Chip key={value} wert={Number(value)} count={count} disabled={!showChipBar} />
+            <Chip key={value} wert={Number(value)} count={count} disabled={!chipBarActive} />
           ))}
         </div>
       </DndContext>
 
-      {roomData.marktPhase === MARKT_PHASE.GOLD_CARD && (
-        <button
-          onClick={() => {
-            sendAction("GOLDCARDSTOP");
-          }}
-        >
-          STOP
-        </button>
-      )}
-
-      {roomData.marktPhase === MARKT_PHASE.GOLD_POST && myPlayer.id === roomData.goldCardBuyer && (
-        <div>
-          <button onClick={() => sendAction("GIVEGOLDCARD", { cardWinner: myPlayer.id })}>An mich</button>
-          <button onClick={() => sendAction("GIVEGOLDCARD", { cardWinner: roomData.goldCardSeller })}>An käufer</button>
-        </div>
-      )}
-
-      {roomData.marktPhase === MARKT_PHASE.GOLD_PAYUP && myPlayer.id === roomData.goldCardWinner && (
-        <div>
-          <DndContext onDragEnd={handleDrop}>
-            <div className="chip-bar">
-              PAYUP
-              {Object.entries(myPlayer.chips).map(([value, count]) => (
-                <Chip key={value} wert={Number(value)} count={count} />
-              ))}
-            </div>
-            <Einsatzbereich />
-            <p>Gesamt: {Object.entries(ausgewählt).reduce((s, [v, n]) => s + Number(v) * n, 0)}</p>
-            <div className="chip-bar">
-              <button onClick={() => sendAction("GOLDCARDPAYUP", { chips: ausgewählt })}>Send</button>
-              <button onClick={() => setAusgewählt({})}>Reset</button>
-            </div>
-          </DndContext>
-        </div>
-      )}
-
-      {/* HAND BACKUP */}
-      {1 === 2 && (
-        <div className="hand">
-          Eigene Hand
-          <div className="chip-bar">
-            {Object.entries(myPlayer.chips).map(([value, count]) => (
-              <Chip key={value} wert={Number(value)} count={count} />
+      {/* Spielerhand */}
+      <div className="hand">
+        <div style={{ display: "flex", flexWrap: "wrap" }}>
+          {[...myPlayer.hand]
+            .sort((a, b) => a.fruitId - b.fruitId)
+            .map((c) => (
+              <CurrentCard key={c.cardId} card={c} />
             ))}
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap" }}>
-            {[...myPlayer.hand]
-              .sort((a, b) => a.fruitId - b.fruitId)
-              .map((c, index) => (
-                <Card key={`${c.cardId}-${index}`} card={c} />
-              ))}
-          </div>
         </div>
-      )}
+      </div>
+
       {/* DEBUG */}
       <details className="debug">
         <summary>🔍 Debug</summary>

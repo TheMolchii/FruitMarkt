@@ -33,8 +33,7 @@ const buildDeck = () => {
     }
   }
 
-  //const fruit = FRUITS.find((f) => (f.id = 6));
-  // const testfruit = FRUITS[1];
+  // const testfruit = FRUITS[5];
   // const golden = false;
   // cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
   // cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
@@ -83,6 +82,10 @@ const resetIDLE = (room) => {
   room.client.marktPhase = "IDLE";
   room.client.cardWinner = null;
   room.client.chipPayer = null;
+
+  room.client.cardBuyer = null;
+  room.client.cardSeller = null;
+
   room.client.highestBidder = null;
   room.client.highestBid = 0;
   room.client.currentCards = [];

@@ -392,6 +392,48 @@ button:disabled {
 .einsatzbereich-info {
   display: flex;
   justify-content: space-between;
-  font-size: 0.8rem;
+}
+
+.einsatzbereich-label {
+  font-size: 0.75rem;
+  font-weight: bold;
   color: var(--text-muted);
+}
+
+/* HAGGLE VIEW */
+.haggle-view {
+  display: flex;
+  gap: 8px;
+}
+
+.haggle-participant {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.haggle-participant-name {
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+
+.haggle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.danger {
+  color: var(--danger);
+}
+
+.success {
+  color: var(--success);
 }
