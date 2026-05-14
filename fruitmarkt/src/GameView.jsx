@@ -151,6 +151,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
   // ─────────────────────────────────────────
   const [dialogSelPlayerVisible, setDialogSelPlayerV] = useState(false);
   const [dialogSelCardVisible, setDialogSelCardV] = useState(false);
+  const [dialogBananaVisible, setDialogBananaV] = useState(false);
   const [haggleTargetId, setHaggleTargetId] = useState();
   const [statusText, setStatusText] = useState("");
   const [auctionTimer, setAuctionTimer] = useState(Number);
@@ -172,6 +173,8 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     .filter((c) => !c.golden && myFruitIds.has(c.fruitId))
     .filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index); // Duplikate raus
 
+  const bananaNegierFrüchte = myPlayer.hand.filter((c) => !c.golden && c.fruitId !== 1).filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index);
+
   const verfügbareChips = Object.fromEntries(Object.entries(myPlayer.chips).map(([val, count]) => [val, count - (ausgewählt[val] ?? 0)]));
   const ausgewähltGesamt = Object.entries(ausgewählt).reduce((s, [v, n]) => s + Number(v) * n, 0);
   const ausgewähltAnzahl = Object.values(ausgewählt).reduce((s, n) => s + n, 0);
@@ -183,6 +186,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         return 0;
     }
   })();
+  const winner = roomData.players.reduce((best, player) => (player.totalPoints > best.totalPoints ? player : best));
   const benötigteAnzahl = (() => {
     switch (roomData.marktPhase) {
       case MARKT_PHASE.GOLD_POST:
@@ -249,6 +253,8 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       HAGGLE: `🤝 Handel läuft...`,
       HAGGLEREVEAL: `👀 Karten werden aufgedeckt...`,
       PAYTIME: `💰 Chips werden verteilt...`,
+      ENDGAME: "Banane wird ausselektiert",
+      CALCPOINTS: "Punkte wurden Berechnet Gewinner ist ",
     };
 
     setStatusText(STATUS[roomData.marktPhase] ?? "...");
@@ -408,6 +414,22 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       ))}
     </Dialog>
   );
+  const dialogBanana = (
+    <Dialog header="Frucht zum Negieren wählen" visible={dialogBananaVisible} onHide={() => setDialogBananaV(false)}>
+      {bananaNegierFrüchte.map((card) => (
+        <button
+          key={card.cardId}
+          onClick={() => {
+            setDialogBananaV(false);
+            sendAction("BANANA_NEGATE", { fruitId: card.fruitId });
+          }}
+        >
+          {card.name}
+        </button>
+      ))}
+    </Dialog>
+  );
+
   const giveCardBar = giveCardVisible ? (
     <div className="action-bar">
       <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>
@@ -423,6 +445,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       <Toast ref={toast} position="bottom-center" />
       {dialogSelPlayer}
       {dialogSelCard}
+      {dialogBanana}
       {/* Status Banner */}
       <div key={roomData.marktPhase} className="status-banner">
         {statusText}
@@ -434,12 +457,29 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
             const isMe = player.id === username;
             return (
               <div key={player.id} className={`opponent-card ${player.id === roomData.currentPlayer ? "current" : ""} ${player.connected ? "" : "offline"}`}>
+                {roomData.marktPhase === MARKT_PHASE.CALCPOINTS && <span className="opponent-card-points">{player?.totalPoints} Pkt</span>}
                 <span className="opponent-card-name">
                   {isMe && "› "}
                   {player.username ?? player.id}
                   {isMe && " ‹"}
                 </span>
-                // zeige alle Karten in Miniaturansicht des spielers an und gruppiere nach fruchtID der Karten ohne einbrechnung der Goldenen Karten.
+                <div className="opponent-fruit-row">
+                  {Object.values(
+                    player.hand.reduce((acc, c) => {
+                      if (!acc[c.fruitId]) acc[c.fruitId] = { name: c.name, value: c.value, count: 0, golden: false };
+                      if (c.golden) acc[c.fruitId].golden = true;
+                      else acc[c.fruitId].count++;
+                      return acc;
+                    }, {}),
+                  ).map((f) => (
+                    <div key={f.name} className={`opponent-fruit-chip ${f.golden && f.count === 0 ? "opponent-fruit-chip--golden" : ""}`}>
+                      <img src={`/fruits/${f.name}.png`} alt={f.name} />
+                      <span>{f.value}</span>
+                      {f.count > 1 && <span className="opponent-fruit-count">×{f.count}</span>}
+                      {f.golden && <span className="opponent-fruit-golden">✨</span>}
+                    </div>
+                  ))}
+                </div>
                 <div className="opponent-card-info">
                   <span> {player.hand?.length ?? 0} 🃏</span>
                   <span>|</span>
@@ -499,7 +539,9 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         </button>
       )}
       {/* DECIDE BANANA SCORE */}
-      {roomData.marktPhase === MARKT_PHASE.ENDGAME && roomData.currentPlayer === myPlayer.id && <button>Frucht zum negieren der Banane</button>}
+      {roomData.marktPhase === MARKT_PHASE.ENDGAME && roomData.currentPlayer === myPlayer.id && (
+        <button onClick={() => setDialogBananaV(true)}>Frucht zum negieren der Banane</button>
+      )}
 
       {/* DECIDE CARDWINNER */}
       {giveCardBar}

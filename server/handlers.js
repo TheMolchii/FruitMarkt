@@ -1,6 +1,19 @@
 const { PHASES, MARKT_PHASE, CHIPS_START, CHIPS } = require("./constants");
 const { FRUITS } = require("./cardData");
-const { nextPlayer, buildDeck, getPlayerById, updateChips, resetIDLE, giveCard, removeCardById, removeCardByFruitId, moveCards, totalChips, wait } = require("./helpers");
+const {
+  nextPlayer,
+  buildDeck,
+  getPlayerById,
+  updateChips,
+  resetIDLE,
+  giveCard,
+  removeCardById,
+  removeCardByFruitId,
+  moveCards,
+  totalChips,
+  wait,
+  calculatePoints,
+} = require("./helpers");
 
 const startTimer = (room, nextPhase, io, dauer = 3) => {
   clearTimeout(room.server.timerTimeout);
@@ -301,6 +314,19 @@ const actionHandlers = {
     room.client.highestBidEndsAt = null;
 
     room.client.marktPhase = MARKT_PHASE.GOLD_POST;
+  },
+
+  BANANA_NEGATE: (room, socketPlayer, payload, io) => {
+    //Check Phase
+    if (room.client.marktPhase !== MARKT_PHASE.ENDGAME || room.client.currentPlayer !== socketPlayer.id) return;
+
+    socketPlayer.negateBanana = payload.fruitId;
+
+    for (const player of room.client.players) {
+      player.totalPoints = calculatePoints(player);
+    }
+
+    room.client.marktPhase = MARKT_PHASE.CALCPOINTS;
   },
 };
 

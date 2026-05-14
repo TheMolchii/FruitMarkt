@@ -12,10 +12,9 @@ const Lobby = ({ roomData, sendAction, username }) => {
       padding: 24,
       flex: 1,
       minHeight: "100svh",
-      background: "#0f0f1a",
       color: "#e2e8f0",
     }}>
-      <h2 style={{ textAlign: "center" }}>🏰 {roomData.id}</h2>
+      <h2 style={{ textAlign: "center", color: "#040405", }}>🏰 {roomData.id}</h2>
       <p style={{ textAlign: "center", color: "#94a3b8" }}>Warte auf Spieler...</p>
 
       {roomData.host === username && (

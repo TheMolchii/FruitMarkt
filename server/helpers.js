@@ -110,6 +110,38 @@ const resetIDLE = (room) => {
   room.client.haggle = null;
 };
 
+const calculatePoints = (player) => {
+  let totalPoints = 0;
+
+  const filteredHand = player.hand.filter((card) => card.fruitId !== 1 && card.fruitId !== player.negateBanana);
+
+  const groups = filteredHand.reduce((acc, card) => {
+    if (!acc[card.fruitId]) acc[card.fruitId] = { normal: [], golden: null };
+    if (card.golden) acc[card.fruitId].golden = card;
+    else acc[card.fruitId].normal.push(card);
+    return acc;
+  }, {});
+
+  // Anzahl der vollen Quartets (4 normale Karten)
+  const multiplier = Object.values(groups).filter((g) => g.normal.length === 4).length || 1;
+
+  for (const group of Object.values(groups)) {
+    const normalCount = group.normal.length;
+    const hasGolden = group.golden !== null;
+    const hasNormal = normalCount > 0;
+
+    if (hasNormal) {
+      const cardValue = group.normal[0].value;
+      const goldenBonus = hasGolden ? 250 : 0;
+      totalPoints += (cardValue + goldenBonus) * multiplier;
+    } else if (hasGolden) {
+      totalPoints += 250;
+    }
+  }
+
+  return totalPoints;
+};
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-module.exports = { nextPlayer, buildDeck, getPlayerById, updateChips, resetIDLE, giveCard, removeCardById, removeCardByFruitId, moveCards, totalChips, wait };
+module.exports = { nextPlayer, buildDeck, getPlayerById, updateChips, resetIDLE, giveCard, removeCardById, removeCardByFruitId, moveCards, totalChips, wait, calculatePoints };
