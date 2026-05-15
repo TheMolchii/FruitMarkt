@@ -40,21 +40,21 @@ const buildDeck = () => {
   let cardId = 1;
   for (const fruit of FRUITS) {
     for (let copy = 1; copy <= 4; copy++) {
-      cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: false });
+      //cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: false });
     }
     if (fruit.hasGolden) {
-      cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: true });
+      //cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: true });
     }
   }
 
-  // const testfruit = FRUITS[5];
-  // const golden = false;
-  // cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
-  // cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
-  // cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
-  // cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
+  const testfruit = FRUITS[0];
+  const golden = false;
+  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
+  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
+  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
+  cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
 
-  return cards;
+  //return cards;
   return shuffle(cards);
 };
 
@@ -144,7 +144,7 @@ const calculatePoints = (player) => {
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const sendMsg = (io, msg, severity = "info") => io.to(socketPlayer.socketId).emit("message", { message: msg, severity: severity, life: 3000 });
+const sendMsg = (io, msg, time = 3000, severity = "info") => io.emit("message", { message: msg, severity: severity, life: time });
 
 module.exports = {
   nextPlayer,

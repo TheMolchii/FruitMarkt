@@ -48,13 +48,13 @@ const actionHandlers = {
     // room.client.players[0].hand.push(room.server.deck.pop());
     // room.client.players[1].hand.push(room.server.deck.pop());
 
-    const players = room.client.players;
-    const chunkSize = Math.ceil(room.server.deck.length / players.length);
-    players.forEach((p, i) => {
-      p.hand.push(...room.server.deck.slice(i * chunkSize, (i + 1) * chunkSize));
-    });
-    room.server.deck = [];
-    room.client.deckCount = room.server.deck.length;
+    // const players = room.client.players;
+    // const chunkSize = Math.ceil(room.server.deck.length / players.length);
+    // players.forEach((p, i) => {
+    //   p.hand.push(...room.server.deck.slice(i * chunkSize, (i + 1) * chunkSize));
+    // });
+    // room.server.deck = [];
+    // room.client.deckCount = room.server.deck.length;
 
     //Warte 3 sek bis Spiel losgeht
     setTimeout(() => {
@@ -200,9 +200,9 @@ const actionHandlers = {
         room.client.cardWinner = null;
         room.client.marktPhase = MARKT_PHASE.AUCTION;
         //Sendmessage for 10 seconds to all players with the chips of the player
-        io.to(socketPlayer.socketId).emit("message", { message: "Nicht genug Chips!", severity: "warn", life: 2000 });
+        sendMsg(io.to(socketPlayer.socketId),"Nicht genug Chips!");
         startTimer(room, MARKT_PHASE.POSTAUCTION, io, 3);
-        return;
+        return sendMsg(io,"Nicht genug Chips!");
       }
 
       const chipReceiver = getPlayerById(room, room.client.chipWinner);
@@ -220,7 +220,7 @@ const actionHandlers = {
       const targetChips = isBuyer ? room.client.cardBuyerChips : room.client.cardSellerChips;
 
       // Nicht genug Chips
-      if (!hasChips) return sendMsg(io, "Nicht genug Chips!", "warn");
+      if (!hasChips) return sendMsg(io, "Nicht genug Chips!");
       // Bereits geboten
       if (Object.keys(targetChips).length > 0) return sendMsg(io, "Bereits geboten!");
       // Seller muss auf Buyer warten

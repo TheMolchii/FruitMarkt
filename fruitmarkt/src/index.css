@@ -91,6 +91,18 @@ button:disabled {
   justify-content: center;
   animation: fadeIn 0.3s ease;
   margin-bottom: 8px;
+  flex-direction: column;
+  gap: 4px;
+}
+.status-title {
+  font-weight: bold;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.status-subtitle {
+  font-size: 0.8rem;
+  text-align: center;
 }
 @keyframes fadeIn {
   from {
@@ -142,7 +154,7 @@ button:disabled {
   font-size: 1.1rem;
   font-weight: bold;
   color: gold;
-  text-shadow: 0 0 6px rgba(0,0,0,0.6);
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
 }
 
 .opponent-card-name {
@@ -242,6 +254,7 @@ button:disabled {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
+  min-height: 50px;
 }
 
 /* DECK AREA */
@@ -567,4 +580,34 @@ button:disabled {
   font-size: 0.75rem;
   white-space: pre-wrap;
   word-break: break-all;
+}
+/* TOAST */
+.p-toast .p-toast-message {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.p-toast .p-toast-message .p-toast-message-text {
+  color: var(--text);
+}
+
+.p-toast .p-toast-message .p-toast-detail {
+  color: var(--text);
+}
+
+.p-toast .p-toast-message.p-toast-message-info {
+  border-color: var(--primary);
+}
+
+.p-toast .p-toast-message.p-toast-message-warn {
+  border-color: orange;
+}
+
+.p-toast .p-toast-message.p-toast-message-error {
+  border-color: var(--danger);
+}
+
+.p-toast .p-toast-message.p-toast-message-success {
+  border-color: var(--success);
 }

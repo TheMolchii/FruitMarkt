@@ -75,7 +75,7 @@ io.on("connection", (socket) => {
     const room = rooms[roomId];
     if (!room) return;//raum nicht vorhanden
 
-    console.log(`Action: ${actionType}`, payload);
+    //console.log(`Action: ${actionType}`, payload);
     const handler = actionHandlers[actionType];
     if (handler) {
       const socketPlayer = room.client.players.find((p) => p.socketId === socket.id)
