@@ -33,7 +33,7 @@ const Chip = ({ wert, count, disabled, marktPhase }) => {
   };
 
   return (
-    <div ref={setNodeRef} style={style} className={`chip ${count === 0 ? "empty" : ""} ${disabled ? "disabled" : ""}`} {...listeners} {...attributes}>
+    <div ref={setNodeRef} style={style} className={`chip ${count === 0 ? "empty" : ""} ${disabled ? "disabled" : ""} ${isAuction ? "square" : ""}`} {...listeners} {...attributes}>
       <span>{wert}</span>
       <span className="chip-count">{count}</span>
     </div>
