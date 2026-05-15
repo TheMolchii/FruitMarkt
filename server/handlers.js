@@ -74,7 +74,7 @@ const actionHandlers = {
     //Show card for 1 sec before Auction
     const currentCard = room.client.currentCards[0];
     (async () => {
-      await wait(1000);
+      await wait(3000);
       if (currentCard.golden) {
         //Golden Card logik GOLD_CARD
         room.client.marktPhase = MARKT_PHASE.GOLD_CARD;

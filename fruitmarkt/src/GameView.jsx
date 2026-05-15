@@ -167,7 +167,6 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
   const [dialogSelCardVisible, setDialogSelCardV] = useState(false);
   const [dialogBananaVisible, setDialogBananaV] = useState(false);
   const [haggleTargetId, setHaggleTargetId] = useState();
-  const [statusText, setStatusText] = useState({ title: "", subtitle: "" });
   const [auctionTimer, setAuctionTimer] = useState(Number);
   const [ausgewählt, setAusgewählt] = useState({});
 
@@ -309,33 +308,6 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [roomData.highestBidEndsAt]);
-
-  useEffect(() => {
-    const currentCardName = roomData.currentCards?.[0]?.name ?? "";
-    const currentPlayer = roomData.currentPlayer ?? "";
-    const highestBidder = roomData.highestBidder ?? "";
-    const highestBid = roomData.highestBid ?? 0;
-
-    const STATUS = {
-      IDLE: { title: `⚔️ ${currentPlayer} ist am Zug`, subtitle: "" },
-      DRAW_CARD: { title: `🃏 ${currentCardName} wurde gezogen`, subtitle: "" },
-      GOLD_CARD: { title: `✨ Goldene Karte gezogen!`, subtitle: currentCardName },
-      GOLD_POST: { title: `⏳ Goldene Karte wird verarbeitet...`, subtitle: "" },
-      GOLD_PAYUP: { title: `🪙 Zahlung für goldene Karte`, subtitle: "" },
-      BANANA_CARD: { title: `🍌 Bananenkarte! Bieten oder Nehmen...`, subtitle: `${roomData.bananaPlayer} ist am Zug` },
-      AUCTION: { title: `🔨 Auktion läuft!`, subtitle: `Höchstgebot: ${highestBid} von ${highestBidder}` },
-      POSTAUCTION: { title: `⏳ Auktion endet gleich...`, subtitle: "" },
-      PAYUP: { title: `💸 Zahlung`, subtitle: `${roomData.cardWinner} muss zahlen!` },
-      HAGGLE: { title: `🤝 Handel läuft...`, subtitle: "" },
-      HAGGLEREVEAL: { title: `👀 Karten werden aufgedeckt...`, subtitle: "" },
-      PAYTIME: { title: `🪙 Chips werden verteilt...`, subtitle: "" },
-      ENDGAME: { title: `🍌 Banane wird ausselektiert`, subtitle: `${currentPlayer} ist am Zug` },
-      CALCPOINTS: { title: `🏆 Gewinner: ${winner.id}`, subtitle: `${winner.totalPoints} Punkte` },
-    };
-
-    setStatusText(STATUS[roomData.marktPhase] ?? { title: "...", subtitle: "" });
-
-  }, [roomData.marktPhase, roomData.currentCards, roomData.highestBid, roomData.highestBidder, roomData.cardWinner, roomData.currentPlayer]);
 
   useEffect(() => {
     if (message && toast.current) {
@@ -538,6 +510,70 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     </div>
   );
 
+  const StatusBanner = ({ roomData, auctionTimer, winner }) => {
+    const currentCardName = roomData.currentCards?.[0]?.name ?? "";
+    const currentPlayer = roomData.currentPlayer ?? "";
+    const highestBidder = roomData.highestBidder ?? "";
+    const highestBid = roomData.highestBid ?? 0;
+
+    const getStatus = () => {
+      switch (roomData.marktPhase) {
+        case MARKT_PHASE.IDLE:
+          return { title: `⚔️ ${currentPlayer} ist am Zug`, subtitle: "" };
+
+        case MARKT_PHASE.DRAW_CARD:
+          return { title: `🃏 ${currentCardName} wurde gezogen`, subtitle: auctionTimer > 0 ? `Auktion startet in ${auctionTimer}s` : "Auktion startet gleich..." };
+
+        case MARKT_PHASE.GOLD_CARD:
+          return { title: `✨ Goldene ${currentCardName} gezogen!`, subtitle: auctionTimer > 0 ? `Noch ${auctionTimer}s zum Stoppen` : "" };
+
+        case MARKT_PHASE.GOLD_POST:
+          return { title: `⏳ Goldene Karte wird verarbeitet...`, subtitle: `${currentPlayer} entscheidet` };
+
+        case MARKT_PHASE.GOLD_PAYUP:
+          return { title: `🪙 Zahlung für goldene Karte`, subtitle: auctionTimer > 0 ? `Noch ${auctionTimer}s` : "" };
+
+        case MARKT_PHASE.BANANA_CARD:
+          return { title: `🍌 Bananenkarte!`, subtitle: `${roomData.bananaPlayer} – Bieten oder Nehmen?` };
+
+        case MARKT_PHASE.AUCTION:
+          return { title: `🔨 Auktion läuft!`, subtitle: highestBidder ? "" : "Noch kein Gebot" };
+
+        case MARKT_PHASE.POSTAUCTION:
+          return { title: `⏳ Auktion beendet`, subtitle: highestBidder ? `${highestBidder} gewinnt mit ${highestBid} 🪙` : "Kein Gebot – Karte bleibt" };
+
+        case MARKT_PHASE.PAYUP:
+          return { title: `${roomData.cardWinner} muss ${highestBid}🪙 zahlen!`, subtitle: "" };
+
+        case MARKT_PHASE.HAGGLE:
+          return { title: `🤝 Handel läuft...`, subtitle: `${roomData.cardBuyer} kauft von ${roomData.cardSeller}` };
+
+        case MARKT_PHASE.HAGGLEREVEAL:
+          return { title: `👀 Angebote werden aufgedeckt!`, subtitle: `${roomData.cardBuyer} vs ${roomData.cardSeller}` };
+
+        case MARKT_PHASE.PAYTIME:
+          return { title: `🪙 Chips werden verteilt...`, subtitle: "" };
+
+        case MARKT_PHASE.ENDGAME:
+          return { title: `🍌 Banane wird ausselektiert`, subtitle: `${currentPlayer} wählt eine Frucht` };
+
+        case MARKT_PHASE.CALCPOINTS:
+          return { title: `🏆 Gewinner: ${winner?.id ?? ""}`, subtitle: `${winner?.totalPoints ?? 0} Punkte` };
+
+        default:
+          return { title: "...", subtitle: "" };
+      }
+    };
+
+    const { title, subtitle } = getStatus();
+
+    return (
+      <div className="status-banner">
+        <span className="status-title">{title}</span>
+        {subtitle && <span className="status-subtitle">{subtitle}</span>}
+      </div>
+    );
+  };
   // ─────────────────────────────────────────
   // RETURN
   // ─────────────────────────────────────────
@@ -558,10 +594,7 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       {(roomData.marktPhase === MARKT_PHASE.HAGGLE || roomData.marktPhase === MARKT_PHASE.HAGGLEREVEAL) && <HaggleView roomData={roomData} CHIP_FARBEN={CHIP_FARBEN} />}
 
       {/* Status Banner */}
-      <div key={roomData.marktPhase} className="status-banner">
-        <span className="status-title">{statusText.title}</span>
-        {statusText.subtitle && <span className="status-subtitle">{statusText.subtitle}</span>}
-      </div>
+      <StatusBanner roomData={roomData} auctionTimer={auctionTimer} winner={winner} />
 
       {bananaChips}
       {/* ACTION BAR */}

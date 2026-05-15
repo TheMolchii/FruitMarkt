@@ -7,18 +7,59 @@
 }
 
 :root {
-  --bg: #2020d2;
-  --surface: #7c7cc7;
-  --surface-2: #5b5bdb;
-  --primary: #7c3aed;
-  --primary-light: #a855f7;
+  /* HINTERGRUND */
+  --bg: #f5ede0;
+  --surface: #fffaf3;
+  --surface-2: #f0e6d3;
+
+  /* AKZENTFARBEN */
+  --primary: #8b4513;
+  --primary-light: #c8722a;
   --danger: #dc2626;
-  --success: #16a34a;
-  --text: #e2e8f0;
-  --text-muted: #060606;
-  --border: #050515;
+  --success: #4a7c3f;
+
+  /* TEXT */
+  --text: #2c1a0e;
+  --text-muted: #6b4c30;
+
+  /* RAHMEN */
+  --border: #c4a882;
   --border-radius: 12px;
   --gap: 12px;
+
+  /* CHIPS */
+  --chip-0: #9e9e9e;
+  --chip-10: #5b8dd9;
+  --chip-20: #7cb87a;
+  --chip-50: #e8a020;
+  --chip-100: #c94040;
+  --chip-200: #6aab6a;
+  --chip-500: #c86820;
+
+  /* KARTEN */
+  --card-bg: #fffaf3;
+  --card-border: #8b4513;
+  --card-golden-from: #ffe066;
+  --card-golden-to: #ffb300;
+  --card-golden-border: #c8960c;
+  --card-golden-text: #3a2500;
+
+  /* HAND KARTEN */
+  --hand-card-golden-bg: #f3c612;
+  --hand-card-golden-border: gold;
+
+  /* AUCTION TIMER */
+  --timer-color: #8b4513;
+
+  /* GEGNER */
+  --opponent-fruit-bg: #f0e6d3;
+  --opponent-fruit-golden-from: #ffe066;
+  --opponent-fruit-golden-to: #ffd700;
+  --opponent-fruit-golden-border: #c8960c;
+  --opponent-points-color: #c8960c;
+
+  /* DEBUG */
+  --debug-bg: #1a1a1a;
 }
 
 body {
@@ -30,14 +71,16 @@ body {
 
 #root {
   width: 100%;
-  max-width: 480px; /* nie breiter als 480px */
-  margin: 0 auto; /* zentriert auf Desktop */
-  min-height: 100svh; /* mindestens volle Höhe */
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
 
-/* GAMEVIEW */
+/* ─────────────────────────────────────────
+   GAMEVIEW
+───────────────────────────────────────── */
 .gameview {
   display: flex;
   flex-direction: column;
@@ -46,7 +89,9 @@ body {
   flex: 1;
 }
 
-/* BUTTONS */
+/* ─────────────────────────────────────────
+   BUTTONS
+───────────────────────────────────────── */
 button {
   padding: 14px;
   border-radius: var(--border-radius);
@@ -76,24 +121,33 @@ button:disabled {
   font-weight: bold;
 }
 
-/* STATUS BANNER */
+.action-bar {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  min-height: 50px;
+}
+
+/* ─────────────────────────────────────────
+   STATUS BANNER
+───────────────────────────────────────── */
 .status-banner {
   background: var(--surface-2);
   border: 1px solid var(--primary);
   border-radius: var(--border-radius);
   padding: 12px 16px;
   text-align: center;
-  font-weight: bold;
-  font-size: 0.95rem;
   min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: fadeIn 0.3s ease;
-  margin-bottom: 8px;
   flex-direction: column;
   gap: 4px;
+  animation: fadeIn 0.3s ease;
+  margin-bottom: 8px;
+  min-height: 70px;
 }
+
 .status-title {
   font-weight: bold;
   font-size: 0.95rem;
@@ -104,25 +158,17 @@ button:disabled {
   font-size: 0.8rem;
   text-align: center;
 }
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
-/* OPPONENT GRID */
+/* ─────────────────────────────────────────
+   OPPONENT GRID
+───────────────────────────────────────── */
 .opponent-grid-wrapper {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--border-radius);
   padding: 12px;
 }
-/* OPPONENT GRID */
+
 .opponent-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -153,7 +199,7 @@ button:disabled {
   text-align: center;
   font-size: 1.1rem;
   font-weight: bold;
-  color: gold;
+  color: var(--opponent-points-color);
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
 }
 
@@ -190,7 +236,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: var(--surface-2);
+  background: var(--opponent-fruit-bg);
   border-radius: 6px;
   padding: 3px 4px;
   gap: 1px;
@@ -221,47 +267,45 @@ button:disabled {
 }
 
 .opponent-fruit-chip--golden {
-  background: linear-gradient(135deg, #ffe066, #ffd700);
-  border: 1px solid #c8960c;
+  background: linear-gradient(135deg, var(--opponent-fruit-golden-from), var(--opponent-fruit-golden-to));
+  border: 1px solid var(--opponent-fruit-golden-border);
 }
 
-.opponent-fruit-golden {
+/* ─────────────────────────────────────────
+   DECK AREA
+───────────────────────────────────────── */
+.deck-area {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  align-items: center;
+}
+
+.deck-card {
+  position: relative;
+  width: 120px;
+  height: 168px;
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.deck-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.deck-card-count {
   position: absolute;
-  bottom: -6px;
-  right: -8px;
-  font-size: 0.8rem !important;
-  line-height: 1;
-}
-
-.bid-chip-bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
-/* CHIPS */
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-  padding: 8px 0;
-}
-
-/* ACTION BUTTONS */
-.action-bar {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  min-height: 50px;
-}
-
-/* DECK AREA */
-.current-card--golden {
-  background: linear-gradient(135deg, #ffe066, #ffd700, #ffb300);
-  border-color: #c8960c;
-  color: #3a2500;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: white;
+  text-shadow: 0 0 6px black;
 }
 
 .current-card {
@@ -269,8 +313,8 @@ button:disabled {
   width: 120px;
   height: 168px;
   border-radius: var(--border-radius);
-  border: 1px solid var(--primary);
-  background: var(--surface);
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -294,6 +338,12 @@ button:disabled {
   font-size: 0.8rem;
   text-align: center;
   white-space: nowrap;
+}
+
+.current-card--golden {
+  background: linear-gradient(135deg, var(--card-golden-from), var(--card-golden-to));
+  border-color: var(--card-golden-border);
+  color: var(--card-golden-text);
 }
 
 .current-card-corner {
@@ -325,13 +375,9 @@ button:disabled {
   transform: rotate(180deg);
 }
 
-.deck-area {
-  display: flex;
-  gap: 16px;
-  justify-content: center;
-  align-items: center;
-}
-
+/* ─────────────────────────────────────────
+   AUCTION TIMER
+───────────────────────────────────────── */
 .auction-timer {
   display: flex;
   flex-direction: column;
@@ -350,43 +396,25 @@ button:disabled {
   font-size: 5rem;
   font-weight: bold;
   line-height: 1;
-  color: var(--primary);
+  color: var(--timer-color);
 }
 
-.deck-card {
-  position: relative;
-  width: 120px;
-  height: 168px;
-  border-radius: var(--border-radius);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.deck-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.deck-card-count {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: white;
-  text-shadow: 0 0 6px black;
-}
-
-/* CHIPS */
+/* ─────────────────────────────────────────
+   CHIPS
+───────────────────────────────────────── */
 .chip-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
   padding: 8px 0;
+}
+
+.bid-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
 
 .chip {
@@ -435,7 +463,9 @@ button:disabled {
   color: var(--text);
 }
 
-/* EINSATZBEREICH */
+/* ─────────────────────────────────────────
+   EINSATZBEREICH
+───────────────────────────────────────── */
 .einsatzbereich {
   border: 2px dashed var(--border);
   border-radius: var(--border-radius);
@@ -476,7 +506,9 @@ button:disabled {
   color: var(--text-muted);
 }
 
-/* HAGGLE VIEW */
+/* ─────────────────────────────────────────
+   HAGGLE VIEW
+───────────────────────────────────────── */
 .haggle-view {
   display: flex;
   gap: 8px;
@@ -506,15 +538,9 @@ button:disabled {
   justify-content: center;
 }
 
-.danger {
-  color: var(--danger);
-}
-
-.success {
-  color: var(--success);
-}
-
-/* HAND */
+/* ─────────────────────────────────────────
+   HAND
+───────────────────────────────────────── */
 .hand {
   display: flex;
   flex-wrap: wrap;
@@ -542,8 +568,8 @@ button:disabled {
 }
 
 .hand-card--golden {
-  border-color: gold;
-  background: #f3c612;
+  border-color: var(--hand-card-golden-border);
+  background: var(--hand-card-golden-bg);
 }
 
 .hand-card img {
@@ -569,19 +595,41 @@ button:disabled {
   right: 4px;
 }
 
+/* ─────────────────────────────────────────
+   HILFKLASSEN
+───────────────────────────────────────── */
+.danger {
+  color: var(--danger);
+}
+.success {
+  color: var(--success);
+}
+.label-success {
+  color: var(--success);
+}
+.label-danger {
+  color: var(--danger);
+}
+
+/* ─────────────────────────────────────────
+   DEBUG
+───────────────────────────────────────── */
 .debug {
-  background: #0a0a0a;
+  background: var(--debug-bg);
   border-radius: var(--border-radius);
   padding: 8px 12px;
 }
 
 .debug pre {
-  color: #e2e8f0;
+  color: var(--text);
   font-size: 0.75rem;
   white-space: pre-wrap;
   word-break: break-all;
 }
-/* TOAST */
+
+/* ─────────────────────────────────────────
+   TOAST
+───────────────────────────────────────── */
 .p-toast .p-toast-message {
   background: var(--surface-2);
   border: 1px solid var(--border);

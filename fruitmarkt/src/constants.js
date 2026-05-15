@@ -25,13 +25,13 @@ export const MARKT_PHASE = {
 };
 
 export const CHIP_FARBEN = {
-  0: "#64748b",
-  10: "#3b82f6",
-  20: "#8b5cf6",
-  50: "#f59e0b",
-  100: "#ef4444",
-  200: "#10b981",
-  500: "#f97316",
+  0: "var(--chip-0)",
+  10: "var(--chip-10)",
+  20: "var(--chip-20)",
+  50: "var(--chip-50)",
+  100: "var(--chip-100)",
+  200: "var(--chip-200)",
+  500: "var(--chip-500)",
 };
 
 export const CHIPS = [0, 10, 20, 50, 100, 200, 500];
