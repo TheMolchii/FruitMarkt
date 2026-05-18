@@ -1,7 +1,7 @@
 import React from "react";
 import { QRCodeSVG } from "qrcode.react";
 
-const Lobby = ({ roomData, sendAction, username }) => {
+const Lobby = ({ roomData, sendAction, username, volume }) => {
   const roomUrl = `${window.location.origin}?room=${roomData.id}`;
 
   return (

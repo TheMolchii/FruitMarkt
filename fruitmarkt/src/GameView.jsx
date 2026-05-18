@@ -14,12 +14,18 @@ const Chip = ({ wert, count, disabled, marktPhase }) => {
   const isEmpty = count === 0;
   const isAuction = marktPhase === MARKT_PHASE.AUCTION;
   const isPayup = marktPhase === MARKT_PHASE.PAYUP;
+  const isBananaPhase = marktPhase === MARKT_PHASE.BANANA_CARD;
 
   const disab =
     disabled ||
     (isEmpty && !isAuction) || // leer → disabled außer bei Auktion
     (isAuction && isZeroChip) || // Auktion → 0er Chip disabled
-    (isPayup && isZeroChip); // Payup → 0er Chip disabled
+    (isPayup && isZeroChip) || // Payup → 0er Chip disabled
+    (!isBananaPhase && isZeroChip);
+
+  const showSquare = isAuction || isBananaPhase;
+
+  const chipColor = isEmpty && !isAuction ? "var(--surface-2)" : (CHIP_FARBEN[wert] ?? "gray");
 
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id: `chip-${wert}`,
@@ -28,12 +34,13 @@ const Chip = ({ wert, count, disabled, marktPhase }) => {
 
   const style = {
     transform: transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
-    "--chip-color": CHIP_FARBEN[wert] ?? "gray",
+    "--chip-color": chipColor,
     zIndex: transform ? 999 : "auto",
+    opacity: disab ? 0.7 : 1,
   };
 
   return (
-    <div ref={setNodeRef} style={style} className={`chip ${count === 0 ? "empty" : ""} ${disabled ? "disabled" : ""} ${isAuction ? "square" : ""}`} {...listeners} {...attributes}>
+    <div ref={setNodeRef} style={style} className={`chip ${disab ? "disabled" : ""} ${showSquare ? "square" : ""}`} {...listeners} {...attributes}>
       <span>{wert}</span>
       <span className="chip-count">{count}</span>
     </div>
@@ -159,7 +166,13 @@ const HaggleView = ({ roomData, CHIP_FARBEN }) => {
   );
 };
 
-const GameView = ({ roomData, socket, sendAction, message, username }) => {
+const playSound = (file, volume) => {
+  const audio = new Audio(`/audio/${file}`);
+  audio.volume = volume;
+  audio.play().catch(() => {}); // catch verhindert Fehler wenn Browser blockiert
+};
+
+const GameView = ({ roomData, socket, sendAction, message, username, volume, musicVolume }) => {
   // ─────────────────────────────────────────
   // STATES
   // ─────────────────────────────────────────
@@ -282,8 +295,16 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
   // Nach fruitId sortiert
   const sortiertGruppen = Object.entries(gruppiertHand).sort(([a], [b]) => Number(a) - Number(b));
 
-  const giveCardVisible =
-    (roomData.marktPhase === MARKT_PHASE.POSTAUCTION && roomData.currentPlayer === myPlayer.id) || (roomData.marktPhase === MARKT_PHASE.GOLD_POST && myPlayer.id === roomData.cardBuyer);
+  const isMyTurn = roomData.currentPlayer === myPlayer.id;
+  const isIdle = roomData.marktPhase === MARKT_PHASE.IDLE;
+
+  const showDrawCard = isIdle && isMyTurn && roomData.deckCount > 0;
+  const showHaggle = isIdle && isMyTurn;
+  const showStop = roomData.marktPhase === MARKT_PHASE.GOLD_CARD && !isMyTurn;
+  const showBananaTake = roomData.marktPhase === MARKT_PHASE.BANANA_CARD && roomData.bananaPlayer === myPlayer.id;
+  const showBananaNegate = roomData.marktPhase === MARKT_PHASE.ENDGAME && isMyTurn;
+
+  const giveCardVisible = (roomData.marktPhase === MARKT_PHASE.POSTAUCTION && isMyTurn) || (roomData.marktPhase === MARKT_PHASE.GOLD_POST && myPlayer.id === roomData.cardBuyer);
 
   const giveCardReceiver = roomData.marktPhase === MARKT_PHASE.POSTAUCTION ? roomData.highestBidder : roomData.cardSeller;
   const showTimer = isTimerVisible();
@@ -302,6 +323,13 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     const tick = () => {
       const timeLeft = Math.ceil((roomData.highestBidEndsAt - Date.now()) / 1000);
       setAuctionTimer(Math.max(0, timeLeft));
+      if (roomData.marktPhase === MARKT_PHASE.AUCTION || roomData.marktPhase === MARKT_PHASE.GOLD_CARD) {
+        playSound(`femaleVoice/${timeLeft}.ogg`, volume);
+        if (timeLeft === 0) {
+          playSound("chop.ogg", volume);
+          setTimeout(() => playSound("chop.ogg", volume), 300);
+        }
+      }
     };
 
     tick();
@@ -335,6 +363,60 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     return () => clearInterval(interval);
   }, [roomData.auctionEndsAt]);
 
+  useEffect(() => {
+    switch (roomData.marktPhase) {
+      case MARKT_PHASE.DRAW_CARD:
+        playSound("cardAudio/card-place-2.ogg", volume);
+        break;
+      case MARKT_PHASE.AUCTION:
+        playSound("auction.mp3", volume);
+        break;
+      case MARKT_PHASE.CALCPOINTS:
+        playSound("win.mp3", volume);
+        break;
+    }
+  }, [roomData.marktPhase]);
+
+  const musicRef = useRef(null);
+
+  useEffect(() => {
+    musicRef.current = new Audio("shadow_Lurking.ogg");
+    musicRef.current.loop = true;
+    musicRef.current.volume = musicVolume;
+    //musicRef.current.play().catch(() => {});
+
+    return () => {
+      musicRef.current.pause();
+      musicRef.current.currentTime = 0;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (musicRef.current) {
+      musicRef.current.volume = musicVolume;
+    }
+  }, [musicVolume]);
+
+  const prevChipsRef = useRef(null);
+
+  useEffect(() => {
+    if (!prevChipsRef.current) {
+      prevChipsRef.current = myPlayer.chips;
+      return;
+    }
+
+    const prevTotal = Object.values(prevChipsRef.current).reduce((s, c) => s + c, 0);
+    const currTotal = Object.values(myPlayer.chips).reduce((s, c) => s + c, 0);
+
+    if (currTotal > prevTotal) {
+      playSound("cardAudio/chips-handle-6.ogg", volume); // Chips bekommen
+    } else if (currTotal < prevTotal) {
+      playSound("cardAudio/chips-handle-6.ogg", volume); // Chips verloren
+    }
+
+    prevChipsRef.current = myPlayer.chips;
+  }, [myPlayer.chips]);
+
   // ─────────────────────────────────────────
   // HANDLER
   // ─────────────────────────────────────────
@@ -349,10 +431,12 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
         break;
       case MARKT_PHASE.BANANA_CARD:
         sendAction("BANANA_PAY", { offer: wert });
+        playSound("cardAudio/chips-handle-1.ogg", volume);
         break;
       default:
         if (!event.over) return;
         setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));
+        playSound("cardAudio/chips-handle-1.ogg", volume);
         break;
     }
   };
@@ -417,12 +501,26 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
     </Dialog>
   );
 
-  const giveCardBar = giveCardVisible ? (
-    <div className="action-bar">
-      <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>
-      <button onClick={() => sendAction("GIVECARD", { cardWinner: giveCardReceiver })}>An Käufer</button>
-    </div>
-  ) : null;
+  const btnDrawCard = <button onClick={() => sendAction("DRAW_CARD")}>Karte ziehen</button>;
+  const btnHaggle = (
+    <button onClick={() => setDialogSelPlayerV(true)} disabled={haggelbareSpiegler.length === 0}>
+      Handeln
+    </button>
+  );
+  const btnStop = <button onClick={() => sendAction("GOLDCARDSTOP")}>STOP</button>;
+  const btnGiveCardMe = <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>;
+  const btnGiveCardBuyer = <button onClick={() => sendAction("GIVECARD", { cardWinner: giveCardReceiver })}>An Käufer</button>;
+  const btnBananaTake = (
+    <button
+      onClick={() => {
+        sendAction("BANANA_TAKE");
+        playSound("cardAudio/card-shove-1.ogg", volume);
+      }}
+    >
+      Banane Nehmen
+    </button>
+  );
+  const btnBananaNegate = <button onClick={() => setDialogBananaV(true)}>Frucht zum negieren der Banane</button>;
 
   const gegnerGrid = (
     <div className="opponent-grid-wrapper">
@@ -599,29 +697,17 @@ const GameView = ({ roomData, socket, sendAction, message, username }) => {
       {bananaChips}
       {/* ACTION BAR */}
       <div className="action-bar">
-        {roomData.marktPhase === MARKT_PHASE.IDLE && roomData.currentPlayer === myPlayer.id && roomData.deckCount > 0 && <button onClick={() => sendAction("DRAW_CARD")}>Karte ziehen</button>}
-
-        {roomData.marktPhase === MARKT_PHASE.IDLE && roomData.currentPlayer === myPlayer.id && (
-          <button onClick={() => setDialogSelPlayerV(true)} disabled={haggelbareSpiegler.length === 0}>
-            Handeln
-          </button>
-        )}
-
-        {roomData.marktPhase === MARKT_PHASE.GOLD_CARD && roomData.currentPlayer !== myPlayer.id && <button onClick={() => sendAction("GOLDCARDSTOP")}>STOP</button>}
-
-        {/* DECIDE CARDWINNER */}
-        {giveCardVisible && <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>}
-        {giveCardVisible && <button onClick={() => sendAction("GIVECARD", { cardWinner: giveCardReceiver })}>An Käufer</button>}
-
-        {/* BANANA BID */}
-        {roomData.marktPhase === MARKT_PHASE.BANANA_CARD && roomData.bananaPlayer === myPlayer.id && <button onClick={() => sendAction("BANANA_TAKE")}>Banane Nehmen</button>}
-
-        {/* DECIDE BANANA SCORE */}
-        {roomData.marktPhase === MARKT_PHASE.ENDGAME && roomData.currentPlayer === myPlayer.id && <button onClick={() => setDialogBananaV(true)}>Frucht zum negieren der Banane</button>}
+        {showDrawCard && btnDrawCard}
+        {showHaggle && btnHaggle}
+        {showStop && btnStop}
+        {giveCardVisible && btnGiveCardMe}
+        {giveCardVisible && btnGiveCardBuyer}
+        {showBananaTake && btnBananaTake}
+        {showBananaNegate && btnBananaNegate}
       </div>
 
       <DndContext onDragEnd={handleDrop}>
-        {/* Einsatzbereich - nur wenn showChipBar */}
+        {/* Einsatzbereich */}
         {showEinsatzbereich && (
           <>
             <div className="action-bar">

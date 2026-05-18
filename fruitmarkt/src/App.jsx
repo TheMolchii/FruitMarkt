@@ -10,6 +10,30 @@ import { PHASES } from "./constants.js";
 
 const socket = io(window.location.hostname === "localhost" ? "http://localhost:3001" : `http://${window.location.hostname}:3001`);
 
+const VolumeControl = ({ volume, setVolume, musicVolume, setMusicVolume }) => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="volume-control">
+      {open && (
+        <div className="volume-panel" onClick={(e) => e.stopPropagation()}>
+          <div className="volume-row">
+            <span>🔊</span>
+            <input type="range" min={0} max={1} step={0.1} value={volume} onChange={(e) => setVolume(Number(e.target.value))} />
+          </div>
+          <div className="volume-row">
+            <span>🎵</span>
+            <input type="range" min={0} max={1} step={0.1} value={musicVolume} onChange={(e) => setMusicVolume(Number(e.target.value))} />
+          </div>
+        </div>
+      )}
+      <button className="volume-toggle" onClick={() => setOpen((prev) => !prev)}>
+        {open ? "✕" : "🔈"}
+      </button>
+    </div>
+  );
+};
+
 function App() {
   const [username, setUsername] = useState(() => localStorage.getItem("username") || String("User_" + Math.floor(Math.random() * 9000 + 1000)));
   const [roomId, setRoomId] = useState(() => {
@@ -23,6 +47,9 @@ function App() {
     setUsername(uname);
     //localStorage.setItem("username", uname);//Ausgemacht wegen DEV mit multiple tabs
   };
+
+  const [volume, setVolume] = useState(0.5);
+  const [musicVolume, setMusicVolume] = useState(0.5);
 
   useEffect(() => {
     socket.on("roomUpdate", (data) => {
@@ -48,14 +75,29 @@ function App() {
   };
 
   if (roomData?.phase === PHASES.LOGIN) {
-    return <Login username={username} handleUsernameChange={handleUsernameChange} roomId={roomId} setRoomId={setRoomId} onJoin={join} message={message} />;
+    return (
+      <>
+        <Login username={username} handleUsernameChange={handleUsernameChange} roomId={roomId} setRoomId={setRoomId} onJoin={join} message={message} volume={volume} />
+        <VolumeControl volume={volume} setVolume={setVolume} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />
+      </>
+    );
   }
 
   if (roomData?.phase === PHASES.LOBBY) {
-    return <Lobby roomData={roomData} socket={socket} sendAction={sendAction} username={username} />;
+    return (
+      <>
+        <Lobby roomData={roomData} sendAction={sendAction} username={username} volume={volume} />
+        <VolumeControl volume={volume} setVolume={setVolume} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />
+      </>
+    );
   }
   if (roomData?.phase === PHASES.PREPARING || roomData?.phase === PHASES.PLAYING) {
-    return <GameView roomData={roomData} socket={socket} sendAction={sendAction} message={message} username={username} />;
+    return (
+      <>
+        <GameView roomData={roomData} socket={socket} sendAction={sendAction} message={message} username={username} volume={volume} musicVolume={musicVolume} />
+        <VolumeControl volume={volume} setVolume={setVolume} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />
+      </>
+    );
   }
 }
 export default App;

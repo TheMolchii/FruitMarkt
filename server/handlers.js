@@ -1,20 +1,6 @@
 const { PHASES, MARKT_PHASE, CHIPS_START, CHIPS } = require("./constants");
 const { FRUITS } = require("./cardData");
-const {
-  nextPlayer,
-  buildDeck,
-  getPlayerById,
-  updateChips,
-  resetIDLE,
-  giveCard,
-  removeCardById,
-  removeCardByFruitId,
-  moveCards,
-  totalChips,
-  wait,
-  calculatePoints,
-  sendMsg,
-} = require("./helpers");
+const { nextPlayer, buildDeck, getPlayerById, updateChips, resetIDLE, giveCard, removeCardById, removeCardByFruitId, moveCards, totalChips, wait, calculatePoints, sendMsg } = require("./helpers");
 
 const startTimer = (room, nextPhase, io, dauer = 3) => {
   clearTimeout(room.server.timerTimeout);
@@ -68,11 +54,12 @@ const actionHandlers = {
     if (room.client.currentPlayer !== socketPlayer.id || room.client.currentCards?.length || room.client.marktPhase !== MARKT_PHASE.IDLE) return;
 
     room.client.currentCards.push(room.server.deck.pop());
+    const currentCard = room.client.currentCards[0];
     room.client.deckCount = room.server.deck.length;
     room.client.marktPhase = MARKT_PHASE.DRAW_CARD;
+    room.client.highestBidEndsAt = Date.now() + 3000;
 
-    //Show card for 1 sec before Auction
-    const currentCard = room.client.currentCards[0];
+    //Show card for 3 sec before Auction
     (async () => {
       await wait(3000);
       if (currentCard.golden) {
@@ -200,9 +187,9 @@ const actionHandlers = {
         room.client.cardWinner = null;
         room.client.marktPhase = MARKT_PHASE.AUCTION;
         //Sendmessage for 10 seconds to all players with the chips of the player
-        sendMsg(io.to(socketPlayer.socketId),"Nicht genug Chips!");
+        sendMsg(io.to(socketPlayer.socketId), "Nicht genug Chips!");
         startTimer(room, MARKT_PHASE.POSTAUCTION, io, 3);
-        return sendMsg(io,"Nicht genug Chips!");
+        return sendMsg(io, "Nicht genug Chips!");
       }
 
       const chipReceiver = getPlayerById(room, room.client.chipWinner);

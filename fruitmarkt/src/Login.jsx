@@ -1,7 +1,7 @@
 import { useRef, useEffect } from "react";
 import { Toast } from "primereact/toast";
 
-const Login = ({ username, handleUsernameChange, roomId, setRoomId, onJoin, message }) => {
+const Login = ({ username, handleUsernameChange, roomId, setRoomId, onJoin, message, volume }) => {
   const toast = useRef(null);
 
   useEffect(() => {

@@ -63,7 +63,7 @@
 }
 
 body {
-  background: var(--bg) url("/fruitBG.png") center / cover fixed;
+  background: var(--bg) url("/fruitBG.png") center / 140% 100% no-repeat fixed;
   color: var(--text);
   font-family: "Segoe UI", system-ui, sans-serif;
   min-height: 100svh;
@@ -78,6 +78,43 @@ body {
   flex-direction: column;
 }
 
+/* VOLUME CONTROL */
+.volume-control {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 999;
+}
+
+.volume-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  padding: 12px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 160px;
+}
+
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.volume-row input[type="range"] {
+  flex: 1;
+}
+
+.volume-toggle {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  font-size: 1.2rem !important;
+}
 /* ─────────────────────────────────────────
    GAMEVIEW
 ───────────────────────────────────────── */
@@ -302,10 +339,12 @@ button:disabled {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: white;
-  text-shadow: 0 0 6px black;
+  font-size: 1.8rem;
+  font-weight: bolder;
+  color: #000000;
+  background-color: #d1bc7e;
+  border-radius: 30%;
+  text-shadow: 0 0 6px rgb(255, 255, 255);
 }
 
 .current-card {
@@ -426,9 +465,9 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
+  font-weight: bolder;
   font-size: 0.75rem;
-  color: white;
+  color: rgb(0, 0, 0);
   user-select: none;
   flex-shrink: 0;
   border: 3px solid var(--chip-color, gray);
@@ -459,7 +498,7 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
+  font-weight: 900;
   color: var(--text);
 }
 
@@ -505,8 +544,8 @@ button:disabled {
 }
 
 .einsatzbereich-label {
-  font-size: 0.75rem;
-  font-weight: bold;
+  font-size: 0.9rem;
+  font-weight: 900;
   color: var(--text-muted);
 }
 
@@ -625,7 +664,7 @@ button:disabled {
 }
 
 .debug pre {
-  color: var(--text);
+  color: #ffffff;
   font-size: 0.75rem;
   white-space: pre-wrap;
   word-break: break-all;
