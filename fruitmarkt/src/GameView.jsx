@@ -426,7 +426,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
     musicRef.current = new Audio("shadow_Lurking.ogg");
     musicRef.current.loop = true;
     musicRef.current.volume = musicVolume;
-    //musicRef.current.play().catch(() => {});
+    musicRef.current.play().catch(() => {});
 
     return () => {
       musicRef.current.pause();
@@ -488,8 +488,8 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
         break;
       default:
         if (!event.over) return;
-        if (roomData.marktPhase === MARKT_PHASE.PAYUP && ausgewähltGesamt + wert > roomData.highestBid ) return;
-        if (roomData.marktPhase === MARKT_PHASE.GOLD_PAYUP && ausgewähltAnzahl + 1 > roomData.goldCardStoppedAt ) return;
+        if (roomData.marktPhase === MARKT_PHASE.PAYUP && ausgewähltGesamt + wert > roomData.highestBid) return;
+        if (roomData.marktPhase === MARKT_PHASE.GOLD_PAYUP && ausgewähltAnzahl + 1 > roomData.goldCardStoppedAt) return;
         setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));
         break;
     }
@@ -801,10 +801,12 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
       {spielerHand}
 
       {/* DEBUG */}
-      <details className="debug">
-        <summary>🔍 Debug</summary>
-        <pre>{JSON.stringify(roomData, null, 2)}</pre>
-      </details>
+      {import.meta.env.DEV && (
+        <details className="debug">
+          <summary>🔍 Debug</summary>
+          <pre>{JSON.stringify(roomData, null, 2)}</pre>
+        </details>
+      )}
     </div>
   );
 };
