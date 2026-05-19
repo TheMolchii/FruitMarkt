@@ -8,7 +8,7 @@ const actionHandlers = require("./handlers");
 const app = express();
 app.use(cors());
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: "*", methods: ["GET", "POST"] } });
+const io = new Server(server, { cors: { origin: process.env.CLIENT_URL || "*", methods: ["GET", "POST"] } });
 
 const rooms = {};
 
@@ -73,12 +73,12 @@ io.on("connection", (socket) => {
 
   socket.on("execute_action", ({ roomId, actionType, payload }) => {
     const room = rooms[roomId];
-    if (!room) return;//raum nicht vorhanden
+    if (!room) return; //raum nicht vorhanden
 
     //console.log(`Action: ${actionType}`, payload);
     const handler = actionHandlers[actionType];
     if (handler) {
-      const socketPlayer = room.client.players.find((p) => p.socketId === socket.id)
+      const socketPlayer = room.client.players.find((p) => p.socketId === socket.id);
       handler(room, socketPlayer, payload, io);
       emitRoom(roomId);
     } else {
@@ -114,6 +114,7 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(3001, () => {
-  console.log("Server läuft auf http://localhost:3001");
+const PORT = process.env.PORT || 3001;
+server.listen(PORT, () => {
+  console.log(`Server läuft auf Port ${PORT}`);
 });

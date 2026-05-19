@@ -80,7 +80,7 @@ const actionHandlers = {
         //Golden Card logik GOLD_CARD
         room.client.marktPhase = MARKT_PHASE.GOLD_CARD;
         room.client.cardBuyer = socketPlayer.id;
-        startTimer(room, MARKT_PHASE.GOLD_POST, io, 5);
+        startTimer(room, MARKT_PHASE.GOLD_POST, io, 10);
       } else if (currentCard.fruitId === 1) {
         // Logik für fruitId 1
         room.client.marktPhase = MARKT_PHASE.BANANA_CARD;
