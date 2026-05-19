@@ -124,6 +124,7 @@ body {
   gap: 12px;
   padding: 16px;
   flex: 1;
+  padding-bottom: 40px;
 }
 
 /* ─────────────────────────────────────────
@@ -743,4 +744,147 @@ button:disabled {
 .chip-transfer-chips {
   display: flex;
   gap: 0;
+}
+
+/* ─────────────────────────────────────────
+   LEGAL FOOTER
+───────────────────────────────────────── */
+.legal-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  z-index: 998;
+}
+
+.legal-footer span {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.legal-footer span:hover {
+  color: var(--text);
+}
+
+/* ─────────────────────────────────────────
+   COOKIE BANNER
+───────────────────────────────────────── */
+.cookie-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 16px;
+  z-index: 9999;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cookie-banner span {
+  font-size: 0.85rem;
+}
+
+.cookie-banner button {
+  width: auto;
+  padding: 8px 16px;
+  flex-shrink: 0;
+}
+.legal-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  line-height: 1.7;
+}
+
+/* Haupttitel */
+.legal-page h2 {
+  margin: 0 0 28px;
+}
+
+/* Abschnittsblöcke */
+.legal-page section {
+  padding: 20px 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.legal-page section:first-of-type {
+  padding-top: 0;
+}
+
+.legal-page section:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* Untertitel */
+.legal-page h3 {
+  margin: 0 0 12px;
+}
+
+/* Textabstände */
+.legal-page p {
+  margin: 0 0 12px;
+}
+
+.legal-page p:last-child {
+  margin-bottom: 0;
+}
+
+/* Adresse */
+.legal-page address {
+  font-style: normal;
+  margin: 12px 0;
+  line-height: 1.7;
+}
+
+/* Listen */
+.legal-page ul {
+  margin: 8px 0 16px;
+  padding-left: 22px;
+}
+
+.legal-page li {
+  margin-bottom: 6px;
+}
+
+.legal-page li:last-child {
+  margin-bottom: 0;
+}
+
+/* Links */
+.legal-page a {
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.legal-page a:hover {
+  text-decoration: underline;
+  opacity: 0.9;
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .legal-page {
+    padding: 24px 18px;
+  }
+
+  .legal-page h2 {
+    margin-bottom: 22px;
+  }
+
+  .legal-page section {
+    padding: 18px 0;
+  }
 }

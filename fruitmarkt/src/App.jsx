@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import io from "socket.io-client";
 import { Toast } from "primereact/toast";
+import { Dialog } from "primereact/dialog";
 
 import Login from "./Login";
 import Lobby from "./Lobby";
 import GameView from "./GameView";
 
 import { PHASES } from "./constants.js";
+import { ImpressumContent, DatenschutzContent, TermsContent } from "./legal";
 
 const socket = io(import.meta.env.VITE_SERVER_URL || "http://localhost:3001");
 
@@ -33,7 +35,22 @@ const VolumeControl = ({ volume, setVolume, musicVolume, setMusicVolume }) => {
     </div>
   );
 };
- 
+
+const LegalFooter = ({ onShowImpressum, onShowDatenschutz, onShowTerms }) => (
+  <div className="legal-footer">
+    <span onClick={onShowImpressum}>Impressum</span>
+    <span onClick={onShowDatenschutz}>Datenschutz</span>
+    <span onClick={onShowTerms}>Datennutzung</span>
+    <a href='https://ko-fi.com/R1U31ZUDYK' target='_blank'>☕Kofi Support</a>
+  </div>
+);
+const CookieBanner = ({ onAccept }) => (
+  <div className="cookie-banner">
+    <span>Diese Anwendung verwendet nur technisch notwendige lokale Speicherung <br/>(kein Tracking oder Analytics).</span>
+    <button onClick={onAccept}>OK</button>
+  </div>
+);
+
 function App() {
   const [username, setUsername] = useState(() => localStorage.getItem("username") || String("User_" + Math.floor(Math.random() * 9000 + 1000)));
   const [roomId, setRoomId] = useState(() => {
@@ -45,11 +62,18 @@ function App() {
 
   const handleUsernameChange = (uname) => {
     setUsername(uname);
-    //localStorage.setItem("username", uname);//Ausgemacht wegen DEV mit multiple tabs
+    if (!import.meta.env.DEV) {
+      localStorage.setItem("username", uname);
+    }
   };
 
   const [volume, setVolume] = useState(0.5);
   const [musicVolume, setMusicVolume] = useState(0.5);
+
+  const [showImpressum, setShowImpressum] = useState(false);
+  const [showDatenschutz, setShowDatenschutz] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
+  const [showCookieBanner, setShowCookieBanner] = useState(!localStorage.getItem("cookiesAccepted"));
 
   useEffect(() => {
     socket.on("roomUpdate", (data) => {
@@ -74,30 +98,38 @@ function App() {
     socket.emit("execute_action", { roomId, actionType: type, payload });
   };
 
-  if (roomData?.phase === PHASES.LOGIN) {
-    return (
-      <>
+  return (
+    <>
+      {roomData?.phase === PHASES.LOGIN && (
         <Login username={username} handleUsernameChange={handleUsernameChange} roomId={roomId} setRoomId={setRoomId} onJoin={join} message={message} volume={volume} />
-        <VolumeControl volume={volume} setVolume={setVolume} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />
-      </>
-    );
-  }
-
-  if (roomData?.phase === PHASES.LOBBY) {
-    return (
-      <>
-        <Lobby roomData={roomData} sendAction={sendAction} username={username} volume={volume} />
-        <VolumeControl volume={volume} setVolume={setVolume} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />
-      </>
-    );
-  }
-  if (roomData?.phase === PHASES.PREPARING || roomData?.phase === PHASES.PLAYING) {
-    return (
-      <>
+      )}
+      {roomData?.phase === PHASES.LOBBY && <Lobby roomData={roomData} sendAction={sendAction} username={username} volume={volume} />}
+      {(roomData?.phase === PHASES.PREPARING || roomData?.phase === PHASES.PLAYING) && (
         <GameView roomData={roomData} socket={socket} sendAction={sendAction} message={message} username={username} volume={volume} musicVolume={musicVolume} />
-        <VolumeControl volume={volume} setVolume={setVolume} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />
-      </>
-    );
-  }
+      )}
+
+      <VolumeControl volume={volume} setVolume={setVolume} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />
+      <LegalFooter onShowImpressum={() => setShowImpressum(true)} onShowDatenschutz={() => setShowDatenschutz(true)} onShowTerms={() => setShowTerms(true)} />
+
+      <Dialog header="Impressum" visible={showImpressum} onHide={() => setShowImpressum(false)}>
+        <ImpressumContent />
+      </Dialog>
+      <Dialog header="Datenschutzerklärung" visible={showDatenschutz} onHide={() => setShowDatenschutz(false)}>
+        <DatenschutzContent />
+      </Dialog>
+      <Dialog header="Nutzungsbedingungen" visible={showTerms} onHide={() => setShowTerms(false)}>
+        <TermsContent />
+      </Dialog>
+
+      {showCookieBanner && (
+        <CookieBanner
+          onAccept={() => {
+            localStorage.setItem("cookiesAccepted", "true");
+            setShowCookieBanner(false);
+          }}
+        />
+      )}
+    </>
+  );
 }
 export default App;
