@@ -15,13 +15,15 @@ const Chip = ({ wert, count, disabled, marktPhase }) => {
   const isAuction = marktPhase === MARKT_PHASE.AUCTION;
   const isPayup = marktPhase === MARKT_PHASE.PAYUP;
   const isBananaPhase = marktPhase === MARKT_PHASE.BANANA_CARD;
+  const isGoldPayup = marktPhase === MARKT_PHASE.GOLD_PAYUP;
 
   const disab =
     disabled ||
     (isEmpty && !isAuction) || // leer → disabled außer bei Auktion
     (isAuction && isZeroChip) || // Auktion → 0er Chip disabled
-    (isPayup && isZeroChip) || // Payup → 0er Chip disabled
-    (!isBananaPhase && isZeroChip);
+    (isPayup && isZeroChip); // Payup → 0er Chip disabled
+  //(isBananaPhase && isZeroChip) || // Wenn bananaphase und 0er Chip, einblenden.
+  //(isGoldPayup && isZeroChip); //Wenn goldPayup und 0er Chip -> einblenden
 
   const showSquare = isAuction || isBananaPhase;
 
@@ -166,6 +168,33 @@ const HaggleView = ({ roomData, CHIP_FARBEN }) => {
   );
 };
 
+const ChipTransfer = ({ data, CHIP_FARBEN }) => {
+  const chips = Object.entries(data.chips).flatMap(([val, count]) => Array(count).fill(Number(val)));
+
+  return (
+    <motion.div className="chip-transfer" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+      <div className="chip-transfer-row">
+        <div className="chip-transfer-name">{data.chipSender}</div>
+        <div className="chip-transfer-chips">
+          {chips.map((val, i) => (
+            <motion.div
+              key={i}
+              className="chip"
+              style={{ "--chip-color": CHIP_FARBEN[val] ?? "gray", cursor: "default", marginLeft: i === 0 || !data?.chipReceiver ? 0 : -20 }}
+              initial={{ x: -30, opacity: 0 }}
+              animate={{ x: 30, opacity: 1 }}
+              transition={{ duration: 1, delay: i * 0.1, repeat: Infinity, repeatType: "loop" }}
+            >
+              {val}
+            </motion.div>
+          ))}
+        </div>
+        <div className="chip-transfer-name">{data.chipReceiver}</div>
+      </div>
+    </motion.div>
+  );
+};
+
 const playSound = (file, volume) => {
   const audio = new Audio(`/audio/${file}`);
   audio.volume = volume;
@@ -182,6 +211,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
   const [haggleTargetId, setHaggleTargetId] = useState();
   const [auctionTimer, setAuctionTimer] = useState(Number);
   const [ausgewählt, setAusgewählt] = useState({});
+  const [chipUpdate, setChipUpdate] = useState(null);
 
   // ─────────────────────────────────────────
   // REFS
@@ -257,7 +287,9 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
   const myFruitIds = new Set(myPlayer.hand.filter((c) => !c.golden).map((c) => c.fruitId));
   const haggelbareSpiegler = roomData.players.filter((p) => p.id !== myPlayer.id).filter((p) => p.hand.some((c) => !c.golden && myFruitIds.has(c.fruitId)));
   const haggleTarget = roomData.players.find((p) => p.id === haggleTargetId);
-  const gemeinsameFrüchte = haggleTarget?.hand.filter((c) => !c.golden && myFruitIds.has(c.fruitId)).filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index); // Duplikate raus
+  const gemeinsameFrüchte = haggleTarget?.hand
+    .filter((c) => !c.golden && myFruitIds.has(c.fruitId))
+    .filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index); // Duplikate raus
 
   const bananaNegierFrüchte = myPlayer.hand.filter((c) => !c.golden && c.fruitId !== 1).filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index);
 
@@ -314,6 +346,17 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
   // ─────────────────────────────────────────
   // EFFECTS
   // ─────────────────────────────────────────
+  useEffect(() => {
+    socket.on("CHIPUPDATE", (data) => {
+      setChipUpdate(data);
+      setTimeout(() => setChipUpdate(null), 3000); // nach 3s ausblenden
+    });
+
+    return () => {
+      socket.off("CHIPUPDATE");
+    };
+  }, []);
+
   useEffect(() => {
     if (!roomData.highestBidEndsAt) {
       setAuctionTimer(0);
@@ -417,6 +460,17 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
     prevChipsRef.current = myPlayer.chips;
   }, [myPlayer.chips]);
 
+  useEffect(() => {
+    const handleClick = (e) => {
+      if (e.target.tagName === "BUTTON") {
+        playSound("click.ogg", volume);
+      }
+    };
+
+    window.addEventListener("click", handleClick);
+    return () => window.removeEventListener("click", handleClick);
+  }, [volume]);
+
   // ─────────────────────────────────────────
   // HANDLER
   // ─────────────────────────────────────────
@@ -431,14 +485,15 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
         break;
       case MARKT_PHASE.BANANA_CARD:
         sendAction("BANANA_PAY", { offer: wert });
-        playSound("cardAudio/chips-handle-1.ogg", volume);
         break;
       default:
         if (!event.over) return;
+        if (roomData.marktPhase === MARKT_PHASE.PAYUP && ausgewähltGesamt + wert > roomData.highestBid ) return;
+        if (roomData.marktPhase === MARKT_PHASE.GOLD_PAYUP && ausgewähltAnzahl + 1 > roomData.goldCardStoppedAt ) return;
         setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));
-        playSound("cardAudio/chips-handle-1.ogg", volume);
         break;
     }
+    playSound("cardAudio/chips-handle-1.ogg", volume);
   };
   // ─────────────────────────────────────────
   // SICHTBARKEIT
@@ -508,8 +563,10 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
     </button>
   );
   const btnStop = <button onClick={() => sendAction("GOLDCARDSTOP")}>STOP</button>;
-  const btnGiveCardMe = <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>An mich</button>;
-  const btnGiveCardBuyer = <button onClick={() => sendAction("GIVECARD", { cardWinner: giveCardReceiver })}>An Käufer</button>;
+  const btnGiveCardMe = <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>Karte an mich</button>;
+  const btnGiveCardBuyer = (
+    <button onClick={() => sendAction("GIVECARD", { cardWinner: giveCardReceiver })}>Karte an {roomData.highestBidder ? roomData.highestBidder : roomData.cardSeller}</button>
+  );
   const btnBananaTake = (
     <button
       onClick={() => {
@@ -578,8 +635,10 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
       {showTimer && (
         <div className="auction-timer">
           <span className="auction-timer-bidder">{highestBidder}</span>
-          <span className="auction-timer-value">{auctionTimer > 0 ? auctionTimer : ""}</span>
-          <span className="auction-timer-bidder">{bidAmount}</span>
+          <span className="auction-timer-value" style={{ visibility: auctionTimer > 0 ? "visible" : "hidden" }}>
+            {auctionTimer}
+          </span>
+          <span className="auction-timer-bidder">{bidAmount}🪙</span>
         </div>
       )}
     </div>
@@ -626,10 +685,10 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
           return { title: `✨ Goldene ${currentCardName} gezogen!`, subtitle: auctionTimer > 0 ? `Noch ${auctionTimer}s zum Stoppen` : "" };
 
         case MARKT_PHASE.GOLD_POST:
-          return { title: `⏳ Goldene Karte wird verarbeitet...`, subtitle: `${currentPlayer} entscheidet` };
+          return { title: `⏳ ${currentPlayer} entscheidet wer die Karte bekommt`, subtitle: "" };
 
         case MARKT_PHASE.GOLD_PAYUP:
-          return { title: `🪙 Zahlung für goldene Karte`, subtitle: auctionTimer > 0 ? `Noch ${auctionTimer}s` : "" };
+          return { title: `🪙 Zahlung für goldene Karte`, subtitle: `Es sollen ${roomData.goldCardStoppedAt} Chips an ${roomData.chipWinner} gezahlt werden` };
 
         case MARKT_PHASE.BANANA_CARD:
           return { title: `🍌 Bananenkarte!`, subtitle: `${roomData.bananaPlayer} – Bieten oder Nehmen?` };
@@ -638,7 +697,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
           return { title: `🔨 Auktion läuft!`, subtitle: highestBidder ? "" : "Noch kein Gebot" };
 
         case MARKT_PHASE.POSTAUCTION:
-          return { title: `⏳ Auktion beendet`, subtitle: highestBidder ? `${highestBidder} gewinnt mit ${highestBid} 🪙` : "Kein Gebot – Karte bleibt" };
+          return { title: `⏳ ${currentPlayer} entscheidet wer die Karte bekommt`, subtitle: highestBidder ? `` : "" };
 
         case MARKT_PHASE.PAYUP:
           return { title: `${roomData.cardWinner} muss ${highestBid}🪙 zahlen!`, subtitle: "" };
@@ -672,6 +731,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
       </div>
     );
   };
+
   // ─────────────────────────────────────────
   // RETURN
   // ─────────────────────────────────────────
@@ -687,6 +747,8 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
 
       {/* DECK */}
       {deck}
+
+      <AnimatePresence>{chipUpdate && <ChipTransfer data={chipUpdate} CHIP_FARBEN={CHIP_FARBEN} />}</AnimatePresence>
 
       {/* HAGGLE */}
       {(roomData.marktPhase === MARKT_PHASE.HAGGLE || roomData.marktPhase === MARKT_PHASE.HAGGLEREVEAL) && <HaggleView roomData={roomData} CHIP_FARBEN={CHIP_FARBEN} />}

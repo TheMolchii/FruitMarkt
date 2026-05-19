@@ -1,6 +1,20 @@
 const { PHASES, MARKT_PHASE, CHIPS_START, CHIPS } = require("./constants");
 const { FRUITS } = require("./cardData");
-const { nextPlayer, buildDeck, getPlayerById, updateChips, resetIDLE, giveCard, removeCardById, removeCardByFruitId, moveCards, totalChips, wait, calculatePoints, sendMsg } = require("./helpers");
+const {
+  nextPlayer,
+  buildDeck,
+  getPlayerById,
+  updateChips,
+  resetIDLE,
+  giveCard,
+  removeCardById,
+  removeCardByFruitId,
+  moveCards,
+  totalChips,
+  wait,
+  calculatePoints,
+  sendMsg,
+} = require("./helpers");
 
 const startTimer = (room, nextPhase, io, dauer = 3) => {
   clearTimeout(room.server.timerTimeout);
@@ -89,8 +103,7 @@ const actionHandlers = {
 
         room.client.marktPhase = MARKT_PHASE.AUCTION;
         room.client.highestBid = 0;
-        room.client.highestBidder = socketPlayer.id;
-        startTimer(room, MARKT_PHASE.POSTAUCTION, io);
+        //startTimer(room, MARKT_PHASE.POSTAUCTION, io);
       }
       roomUpdate(io, room);
     })();
@@ -183,19 +196,22 @@ const actionHandlers = {
     if (room.client.marktPhase === MARKT_PHASE.PAYUP && room.client.cardWinner === socketPlayer.id) {
       if (total < room.client.highestBid || !hasChips) {
         room.client.highestBidder = null;
-        room.client.highestBid = 10;
+        room.client.highestBid = 0;
         room.client.cardWinner = null;
         room.client.marktPhase = MARKT_PHASE.AUCTION;
         //Sendmessage for 10 seconds to all players with the chips of the player
-        sendMsg(io.to(socketPlayer.socketId), "Nicht genug Chips!");
-        startTimer(room, MARKT_PHASE.POSTAUCTION, io, 3);
-        return sendMsg(io, "Nicht genug Chips!");
+        //sendMsg(io.to(socketPlayer.socketId), "Nicht genug Chips!");
+        //startTimer(room, MARKT_PHASE.POSTAUCTION, io, 3);
+        //sendMsg(io.to(room.client.id), `${socketPlayer.id} hat nicht genug Chips. Folgende Chips sind in seiner Hand: `, 5000);
+        io.to(room.client.id).emit("CHIPUPDATE", { chipSender: socketPlayer.id, chips: socketPlayer.chips });
+        return sendMsg(io.to(socketPlayer.socketId), "Nicht genug Chips!");
       }
 
       const chipReceiver = getPlayerById(room, room.client.chipWinner);
       const cardReceiver = getPlayerById(room, room.client.cardWinner);
 
       updateChips(chipReceiver.chips, chips, { loser: socketPlayer.chips });
+      io.to(room.client.id).emit("CHIPUPDATE", { chipSender: socketPlayer.id, chips: chips, chipReceiver: chipReceiver.id });
       giveCard(cardReceiver.hand, room.client.currentCards[0]);
 
       resetIDLE(room);

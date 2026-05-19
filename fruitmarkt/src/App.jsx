@@ -48,7 +48,7 @@ function App() {
     //localStorage.setItem("username", uname);//Ausgemacht wegen DEV mit multiple tabs
   };
 
-  const [volume, setVolume] = useState(0.5);
+  const [volume, setVolume] = useState(0.1);
   const [musicVolume, setMusicVolume] = useState(0.5);
 
   useEffect(() => {

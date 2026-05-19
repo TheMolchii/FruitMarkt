@@ -316,6 +316,7 @@ button:disabled {
   gap: 16px;
   justify-content: center;
   align-items: center;
+  min-height: 170px;
 }
 
 .deck-card {
@@ -427,8 +428,9 @@ button:disabled {
 }
 
 .auction-timer-bidder {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   color: var(--text-muted);
+  font-weight: bold;
 }
 
 .auction-timer-value {
@@ -701,4 +703,44 @@ button:disabled {
 
 .p-toast .p-toast-message.p-toast-message-success {
   border-color: var(--success);
+}
+
+/* ─────────────────────────────────────────
+   CHIP TRANSFER
+───────────────────────────────────────── */
+.chip-transfer {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  z-index: 1000;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 280px;
+}
+
+.chip-transfer-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.chip-transfer-name {
+  flex: 1;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.chip-transfer-chips {
+  display: flex;
+  gap: 0;
 }
