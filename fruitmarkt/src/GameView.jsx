@@ -487,7 +487,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
         sendAction("BANANA_PAY", { offer: wert });
         break;
       default:
-        if (!event.over) return;
+        //if (!event.over) return;
         if (roomData.marktPhase === MARKT_PHASE.PAYUP && ausgewähltGesamt + wert > roomData.highestBid) return;
         if (roomData.marktPhase === MARKT_PHASE.GOLD_PAYUP && ausgewähltAnzahl + 1 > roomData.goldCardStoppedAt) return;
         setAusgewählt((prev) => ({ ...prev, [wert]: (prev[wert] ?? 0) + 1 }));

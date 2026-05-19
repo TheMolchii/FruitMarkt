@@ -779,7 +779,7 @@ button:disabled {
 ───────────────────────────────────────── */
 .cookie-banner {
   position: fixed;
-  bottom: 0;
+  bottom: 40px;
   left: 0;
   right: 0;
   background: var(--surface);
