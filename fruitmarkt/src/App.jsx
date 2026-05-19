@@ -8,7 +8,7 @@ import GameView from "./GameView";
 
 import { PHASES } from "./constants.js";
 
-const socket = io(window.location.hostname === "localhost" ? "http://localhost:3001" : `http://${window.location.hostname}:3001`);
+const socket = io(import.meta.env.VITE_SERVER_URL || "http://localhost:3001");
 
 const VolumeControl = ({ volume, setVolume, musicVolume, setMusicVolume }) => {
   const [open, setOpen] = useState(false);
