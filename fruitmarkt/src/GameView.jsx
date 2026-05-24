@@ -679,10 +679,10 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
           return { title: `⚔️ ${currentPlayer} ist am Zug`, subtitle: "" };
 
         case MARKT_PHASE.DRAW_CARD:
-          return { title: `🃏 ${currentCardName} wurde gezogen`, subtitle: auctionTimer > 0 ? `Auktion startet in ${auctionTimer}s` : "Auktion startet gleich..." };
+          return { title: `🃏 ${currentCardName} wurde gezogen`, subtitle: auctionTimer > 0 ? `Auktion startet in ${auctionTimer}` : "Auktion startet gleich..." };
 
         case MARKT_PHASE.GOLD_CARD:
-          return { title: `✨ Goldene ${currentCardName} gezogen!`, subtitle: auctionTimer > 0 ? `Noch ${auctionTimer}s zum Stoppen` : "" };
+          return { title: `✨ Goldene ${currentCardName} gezogen!`, subtitle: auctionTimer > 0 ? `Noch ${auctionTimer} zum Stoppen` : "" };
 
         case MARKT_PHASE.GOLD_POST:
           return { title: `⏳ ${currentPlayer} entscheidet wer die Karte bekommt`, subtitle: "" };

@@ -52,7 +52,7 @@ const buildDeck = () => {
 
   if (!process.env.PORT) {
     const testfruit = FRUITS[5];
-    const golden = false;
+    const golden = true;
     cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
     cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
     cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
