@@ -174,7 +174,7 @@ const ChipTransfer = ({ data, CHIP_FARBEN }) => {
   return (
     <motion.div className="chip-transfer" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
       <div className="chip-transfer-row">
-        <div className="chip-transfer-name">{data.chipSender}</div>
+        <div className="chip-transfer-name">{data?.chipSender}</div>
         <div className="chip-transfer-chips">
           {chips.map((val, i) => (
             <motion.div
@@ -189,7 +189,7 @@ const ChipTransfer = ({ data, CHIP_FARBEN }) => {
             </motion.div>
           ))}
         </div>
-        <div className="chip-transfer-name">{data.chipReceiver}</div>
+        <div className="chip-transfer-name">{data?.chipReceiver}</div>
       </div>
     </motion.div>
   );
@@ -364,7 +364,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
     }
 
     const tick = () => {
-      const timeLeft = Math.ceil((roomData.highestBidEndsAt - Date.now()) / 1000);
+      const timeLeft = Math.round((roomData.highestBidEndsAt - Date.now()) / 1000 / 2);
       setAuctionTimer(Math.max(0, timeLeft));
       if (roomData.marktPhase === MARKT_PHASE.AUCTION || roomData.marktPhase === MARKT_PHASE.GOLD_CARD) {
         playSound(`femaleVoice/${timeLeft}.ogg`, volume);
@@ -376,7 +376,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
     };
 
     tick();
-    const interval = setInterval(tick, 1000);
+    const interval = setInterval(tick, 2000);
     return () => clearInterval(interval);
   }, [roomData.highestBidEndsAt]);
 
@@ -397,7 +397,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
     }
 
     const tick = () => {
-      const timeLeft = Math.ceil((roomData.auctionEndsAt - Date.now()) / 1000);
+      const timeLeft = Math.round((roomData.auctionEndsAt - Date.now()) / 1000 / 2);
       setAuctionTimer(Math.max(0, timeLeft));
     };
 

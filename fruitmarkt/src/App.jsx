@@ -41,12 +41,17 @@ const LegalFooter = ({ onShowImpressum, onShowDatenschutz, onShowTerms }) => (
     <span onClick={onShowImpressum}>Impressum</span>
     <span onClick={onShowDatenschutz}>Datenschutz</span>
     <span onClick={onShowTerms}>Datennutzung</span>
-    <a href='https://ko-fi.com/R1U31ZUDYK' target='_blank'>☕Kofi Support</a>
+    <a href="https://ko-fi.com/R1U31ZUDYK" target="_blank">
+      ☕Kofi Support
+    </a>
   </div>
 );
 const CookieBanner = ({ onAccept }) => (
   <div className="cookie-banner">
-    <span>Diese Anwendung verwendet nur technisch notwendige lokale Speicherung <br/>(kein Tracking oder Analytics).</span>
+    <span>
+      Diese Anwendung verwendet nur technisch notwendige lokale Speicherung <br />
+      (kein Tracking oder Analytics).
+    </span>
     <button onClick={onAccept}>OK</button>
   </div>
 );
@@ -68,7 +73,7 @@ function App() {
   };
 
   const [volume, setVolume] = useState(0.5);
-  const [musicVolume, setMusicVolume] = useState(0.5);
+  const [musicVolume, setMusicVolume] = useState(import.meta.env.DEV ? 0.1 : 0.5);
 
   const [showImpressum, setShowImpressum] = useState(false);
   const [showDatenschutz, setShowDatenschutz] = useState(false);
