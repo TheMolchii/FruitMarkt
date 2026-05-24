@@ -14,7 +14,7 @@ const Chip = ({ wert, count, disabled, marktPhase }) => {
     (isAuction && isZeroChip) ||
     (isPayup && isZeroChip);
 
-  const showSquare = isAuction || isBananaPhase;
+  const showSquare = isBananaPhase;
   const chipColor = isEmpty && !isAuction ? "var(--surface-2)" : (CHIP_FARBEN[wert] ?? "gray");
 
   const { attributes, listeners, setNodeRef, transform } = useDraggable({

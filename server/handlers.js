@@ -60,11 +60,11 @@ const actionHandlers = {
     const currentCard = room.client.currentCards[0];
     room.client.deckCount = room.server.deck.length;
     room.client.marktPhase = MARKT_PHASE.DRAW_CARD;
-    room.client.highestBidEndsAt = Date.now() + 4000;
+    room.client.highestBidEndsAt = Date.now() + 2000;
 
     //Show card for 3 sec before Auction
     (async () => {
-      await wait(4000);
+      await wait(2000);
       if (currentCard.golden) {
         //Golden Card logik GOLD_CARD
         room.client.marktPhase = MARKT_PHASE.GOLD_CARD;
@@ -140,9 +140,9 @@ const actionHandlers = {
   },
 
   BID: (room, socketPlayer, payload, io) => {
-    if (!room.client.currentCards?.length || room.client.marktPhase !== MARKT_PHASE.AUCTION) return;
+    if (room.client.marktPhase !== MARKT_PHASE.AUCTION || room.client.highestBid >= payload.offer || room.client.highestBidder === socketPlayer.id) return;
 
-    room.client.highestBid = room.client.highestBid + payload.offer;
+    room.client.highestBid = room.client.highestBid + 10;
     room.client.highestBidder = socketPlayer.id;
     startTimer(room, MARKT_PHASE.POSTAUCTION, io, 3);
   },
@@ -335,6 +335,10 @@ const actionHandlers = {
     }
 
     room.client.marktPhase = MARKT_PHASE.CALCPOINTS;
+  },
+
+  TEST: (room, socketPlayer, payload, io) => {
+    sendMsg(io.to(room.client.id), "Test Message!");
   },
 };
 

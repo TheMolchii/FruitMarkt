@@ -27,7 +27,7 @@ const StatusBanner = ({ roomData, auctionTimer, winner }) => {
         return { title: `🍌 Bananenkarte!`, subtitle: `${roomData.bananaPlayer} – Bieten oder Nehmen?` };
 
       case MARKT_PHASE.AUCTION:
-        return { title: `🔨 Auktion läuft!`, subtitle: highestBidder ? "" : "Noch kein Gebot" };
+        return { title: `🔨 Auktion läuft!`, subtitle: highestBidder ? `Höchstbietender: ${roomData.highestBidder} mit ${roomData.highestBid}` : "Noch kein Gebot" };
 
       case MARKT_PHASE.POSTAUCTION:
         return { title: `⏳ ${currentPlayer} entscheidet wer die Karte bekommt`, subtitle: highestBidder ? `` : "" };

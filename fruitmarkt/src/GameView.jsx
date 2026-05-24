@@ -14,6 +14,7 @@ import OpponentGrid from "./components/OpponentGrid";
 import DeckArea from "./components/DeckArea";
 import PlayerHand from "./components/PlayerHand";
 import BananaChips from "./components/BananaChips";
+import BietInterface from "./components/BietInterface";
 import { playSound } from "./playSound";
 import { isEinsatzbereichVisible, isTimerVisible, getHighestBidder, getBidValue } from "./utils/gameUtils";
 import { useAuctionTimer } from "./hooks/useAuctionTimer";
@@ -124,7 +125,8 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
   const showEinsatzbereich = isEinsatzbereichVisible(roomData, myPlayer.id);
   const isBananaPhase = roomData.marktPhase === MARKT_PHASE.BANANA_CARD && roomData.bananaPlayer === myPlayer.id;
   const isAuctionPhase = roomData.marktPhase === MARKT_PHASE.AUCTION && roomData.currentPlayer !== myPlayer.id;
-  const chipBarActive = isAuctionPhase || isBananaPhase || showEinsatzbereich;
+  const chipBarActive = isBananaPhase || showEinsatzbereich;
+  const showBietInterface = roomData.marktPhase === MARKT_PHASE.AUCTION && !isMyTurn;
 
   // ─────────────────────────────────────────
   // JSX VARIABLEN
@@ -202,7 +204,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
   // ─────────────────────────────────────────
   return (
     <div className="gameview">
-      <Toast ref={toast} position="bottom-center" />
+      <Toast ref={toast} position="center" />
       {dialogSelPlayer}
       {dialogSelCard}
       {dialogBanana}
@@ -233,6 +235,8 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
         {showBananaTake && btnBananaTake}
         {showBananaNegate && btnBananaNegate}
       </div>
+
+      {showBietInterface && <BietInterface sendAction={sendAction} />}
 
       <ChipArea
         handleDrop={handleDrop}

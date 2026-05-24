@@ -163,7 +163,7 @@ button:disabled {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  min-height: 50px;
+  min-height: 0px;
 }
 
 /* ─────────────────────────────────────────
@@ -676,34 +676,92 @@ button:disabled {
 /* ─────────────────────────────────────────
    TOAST
 ───────────────────────────────────────── */
+.p-toast {
+  width: 280px;
+}
+
 .p-toast .p-toast-message {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: none;
+  border-left: 4px solid var(--border);
+  border-radius: var(--border-radius);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
   color: var(--text);
 }
 
-.p-toast .p-toast-message .p-toast-message-text {
-  color: var(--text);
+.p-toast .p-toast-message .p-toast-message-content {
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  padding: 8px 14px;
+}
+
+.p-toast .p-toast-message .p-toast-summary {
+  display: none;
 }
 
 .p-toast .p-toast-message .p-toast-detail {
   color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0;
 }
 
 .p-toast .p-toast-message.p-toast-message-info {
-  border-color: var(--primary);
+  border-left-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
 }
 
 .p-toast .p-toast-message.p-toast-message-warn {
-  border-color: orange;
+  border-left-color: var(--chip-50);
+  background: color-mix(in srgb, var(--chip-50) 10%, var(--surface));
 }
 
 .p-toast .p-toast-message.p-toast-message-error {
-  border-color: var(--danger);
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
 }
 
 .p-toast .p-toast-message.p-toast-message-success {
-  border-color: var(--success);
+  border-left-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--surface));
+}
+
+/* ─────────────────────────────────────────
+   BIET INTERFACE
+───────────────────────────────────────── */
+.biet-interface {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.biet-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-bid-minus {
+  background: var(--chip-100);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.btn-bid-plus {
+  background: var(--chip-20);
+  flex-shrink: 0;
+}
+
+.biet-value {
+  flex: 1;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10%;
+  padding: 10px 16px;
 }
 
 /* ─────────────────────────────────────────
