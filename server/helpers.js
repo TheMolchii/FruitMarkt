@@ -48,9 +48,7 @@ const buildDeck = () => {
         cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: true });
       }
     }
-  }
-
-  if (!process.env.PORT) {
+  } else if (!process.env.PORT) {
     const testfruit = FRUITS[3];
     const golden = false;
     cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
