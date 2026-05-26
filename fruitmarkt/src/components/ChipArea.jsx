@@ -2,6 +2,8 @@ import { DndContext } from "@dnd-kit/core";
 import Chip from "./Chip";
 import Einsatzbereich from "./Einsatzbereich";
 
+
+
 const ChipArea = ({
   handleDrop,
   showEinsatzbereich,

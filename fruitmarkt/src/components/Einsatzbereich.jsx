@@ -11,10 +11,10 @@ const Einsatzbereich = ({ ausgewählt, gesamt, anzahl, benötigteAnzahl, benöti
 
   return (
     <div ref={setNodeRef} className={`einsatzbereich ${isOver ? "over" : ""}`}>
-      <div className="einsatzbereich-info" style={{ marginBottom: 8 }}>
-        <span className={`einsatzbereich-label ${topLeft ? "danger" : ""}`}>{topLeft}</span>
-        <span className={`einsatzbereich-label ${topRight ? "danger" : ""}`}>{topRight}</span>
-      </div>
+      {topLeft && <span className={`einsatzbereich-corner top-left danger`}>{topLeft}</span>}
+      {topRight && <span className={`einsatzbereich-corner top-right danger`}>{topRight}</span>}
+      {bottomLeft && <span className={`einsatzbereich-corner bottom-left ${anzahl >= benötigteAnzahl ? "success" : "danger"}`}>{bottomLeft}</span>}
+      {bottomRight && <span className={`einsatzbereich-corner bottom-right ${gesamt >= benötigterBetrag ? "success" : "danger"}`}>{bottomRight}</span>}
 
       {anzahl === 0 ? (
         <p className="einsatzbereich-placeholder">Chips hier ablegen</p>
@@ -30,11 +30,6 @@ const Einsatzbereich = ({ ausgewählt, gesamt, anzahl, benötigteAnzahl, benöti
             ))}
         </div>
       )}
-
-      <div className="einsatzbereich-info" style={{ marginTop: "auto" }}>
-        <span className={`einsatzbereich-label ${bottomLeft ? (anzahl >= benötigteAnzahl ? "success" : "danger") : ""}`}>{bottomLeft}</span>
-        <span className={`einsatzbereich-label ${bottomRight ? (gesamt >= benötigterBetrag ? "success" : "danger") : ""}`}>{bottomRight}</span>
-      </div>
     </div>
   );
 };

@@ -317,13 +317,13 @@ button:disabled {
   gap: 16px;
   justify-content: center;
   align-items: center;
-  min-height: 170px;
+  min-height: 140px;
 }
 
 .deck-card {
   position: relative;
-  width: 120px;
-  height: 168px;
+  width: 97px;
+  height: 136px;
   border-radius: var(--border-radius);
   overflow: hidden;
   border: 1px solid var(--border);
@@ -351,8 +351,8 @@ button:disabled {
 
 .current-card {
   position: relative;
-  width: 120px;
-  height: 168px;
+  width: 97px;
+  height: 136px;
   border-radius: var(--border-radius);
   border: 1px solid var(--card-border);
   background: var(--card-bg);
@@ -365,8 +365,8 @@ button:disabled {
 }
 
 .current-card img {
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
   object-fit: contain;
 }
 
@@ -424,7 +424,7 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 168px;
+  height: 136px;
   gap: 6px;
 }
 
@@ -513,13 +513,15 @@ button:disabled {
    EINSATZBEREICH
 ───────────────────────────────────────── */
 .einsatzbereich {
+  position: relative;
   border: 2px dashed var(--border);
   border-radius: var(--border-radius);
-  padding: 12px;
-  min-height: 140px;
+  padding: 20px 12px 8px;
   transition: all 0.2s;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 85px;
 }
 
 .einsatzbereich.over {
@@ -538,19 +540,18 @@ button:disabled {
   flex-wrap: wrap;
   gap: 6px;
   justify-content: center;
-  margin-bottom: 8px;
 }
 
-.einsatzbereich-info {
-  display: flex;
-  justify-content: space-between;
-}
-
-.einsatzbereich-label {
-  font-size: 0.9rem;
+.einsatzbereich-corner {
+  position: absolute;
+  font-size: 0.75rem;
   font-weight: 900;
-  color: var(--text-muted);
 }
+
+.einsatzbereich-corner.top-left { top: 4px; left: 8px; }
+.einsatzbereich-corner.top-right { top: 4px; right: 8px; }
+.einsatzbereich-corner.bottom-left { bottom: 4px; left: 8px; }
+.einsatzbereich-corner.bottom-right { bottom: 4px; right: 8px; }
 
 /* ─────────────────────────────────────────
    HAGGLE VIEW
@@ -677,7 +678,7 @@ button:disabled {
    TOAST
 ───────────────────────────────────────── */
 .p-toast {
-  width: 280px;
+  max-width: calc(100vw - 32px);
 }
 
 .p-toast .p-toast-message {
@@ -687,13 +688,7 @@ button:disabled {
   border-radius: var(--border-radius);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
   color: var(--text);
-}
-
-.p-toast .p-toast-message .p-toast-message-content {
-  display: flex;
-  align-items: center;
-  min-height: 72px;
-  padding: 8px 14px;
+  min-height: 30px;
 }
 
 .p-toast .p-toast-message .p-toast-summary {
@@ -702,7 +697,7 @@ button:disabled {
 
 .p-toast .p-toast-message .p-toast-detail {
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 600;
   margin: 0;
 }

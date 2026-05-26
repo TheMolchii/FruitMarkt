@@ -204,7 +204,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
   // ─────────────────────────────────────────
   return (
     <div className="gameview">
-      <Toast ref={toast} position="center" />
+      <Toast ref={toast} position="bottom-center" />
       {dialogSelPlayer}
       {dialogSelCard}
       {dialogBanana}
