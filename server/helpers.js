@@ -38,17 +38,18 @@ const shuffle = (deck) => {
 const buildDeck = () => {
   const cards = [];
   let cardId = 1;
-  for (const fruit of FRUITS) {
-    for (let copy = 1; copy <= 4; copy++) {
-      cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: false });
-    }
-    if (fruit.hasGolden) {
-      cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: true });
-    }
-  }
 
-  if (true === false) {
-    const testfruit = FRUITS[0];
+  if (process.env.PORT) {
+    for (const fruit of FRUITS) {
+      for (let copy = 1; copy <= 4; copy++) {
+        cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: false });
+      }
+      if (fruit.hasGolden) {
+        cards.push({ cardId: cardId++, fruitId: fruit.id, name: fruit.name, value: fruit.value, golden: true });
+      }
+    }
+  } else if (!process.env.PORT) {
+    const testfruit = FRUITS[3];
     const golden = false;
     cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });
     cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: golden });

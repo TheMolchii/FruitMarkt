@@ -163,7 +163,7 @@ button:disabled {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  min-height: 50px;
+  min-height: 0px;
 }
 
 /* ─────────────────────────────────────────
@@ -317,13 +317,13 @@ button:disabled {
   gap: 16px;
   justify-content: center;
   align-items: center;
-  min-height: 170px;
+  min-height: 140px;
 }
 
 .deck-card {
   position: relative;
-  width: 120px;
-  height: 168px;
+  width: 97px;
+  height: 136px;
   border-radius: var(--border-radius);
   overflow: hidden;
   border: 1px solid var(--border);
@@ -351,8 +351,8 @@ button:disabled {
 
 .current-card {
   position: relative;
-  width: 120px;
-  height: 168px;
+  width: 97px;
+  height: 136px;
   border-radius: var(--border-radius);
   border: 1px solid var(--card-border);
   background: var(--card-bg);
@@ -365,8 +365,8 @@ button:disabled {
 }
 
 .current-card img {
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
   object-fit: contain;
 }
 
@@ -424,7 +424,7 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 168px;
+  height: 136px;
   gap: 6px;
 }
 
@@ -513,13 +513,15 @@ button:disabled {
    EINSATZBEREICH
 ───────────────────────────────────────── */
 .einsatzbereich {
+  position: relative;
   border: 2px dashed var(--border);
   border-radius: var(--border-radius);
-  padding: 12px;
-  min-height: 140px;
+  padding: 20px 12px 8px;
   transition: all 0.2s;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 85px;
 }
 
 .einsatzbereich.over {
@@ -538,19 +540,18 @@ button:disabled {
   flex-wrap: wrap;
   gap: 6px;
   justify-content: center;
-  margin-bottom: 8px;
 }
 
-.einsatzbereich-info {
-  display: flex;
-  justify-content: space-between;
-}
-
-.einsatzbereich-label {
-  font-size: 0.9rem;
+.einsatzbereich-corner {
+  position: absolute;
+  font-size: 0.75rem;
   font-weight: 900;
-  color: var(--text-muted);
 }
+
+.einsatzbereich-corner.top-left { top: 4px; left: 8px; }
+.einsatzbereich-corner.top-right { top: 4px; right: 8px; }
+.einsatzbereich-corner.bottom-left { bottom: 4px; left: 8px; }
+.einsatzbereich-corner.bottom-right { bottom: 4px; right: 8px; }
 
 /* ─────────────────────────────────────────
    HAGGLE VIEW
@@ -676,34 +677,86 @@ button:disabled {
 /* ─────────────────────────────────────────
    TOAST
 ───────────────────────────────────────── */
-.p-toast .p-toast-message {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text);
+.p-toast {
+  max-width: calc(100vw - 32px);
 }
 
-.p-toast .p-toast-message .p-toast-message-text {
+.p-toast .p-toast-message {
+  background: var(--surface);
+  border: none;
+  border-left: 4px solid var(--border);
+  border-radius: var(--border-radius);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
   color: var(--text);
+  min-height: 30px;
+}
+
+.p-toast .p-toast-message .p-toast-summary {
+  display: none;
 }
 
 .p-toast .p-toast-message .p-toast-detail {
   color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
 }
 
 .p-toast .p-toast-message.p-toast-message-info {
-  border-color: var(--primary);
+  border-left-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
 }
 
 .p-toast .p-toast-message.p-toast-message-warn {
-  border-color: orange;
+  border-left-color: var(--chip-50);
+  background: color-mix(in srgb, var(--chip-50) 10%, var(--surface));
 }
 
 .p-toast .p-toast-message.p-toast-message-error {
-  border-color: var(--danger);
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
 }
 
 .p-toast .p-toast-message.p-toast-message-success {
-  border-color: var(--success);
+  border-left-color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--surface));
+}
+
+/* ─────────────────────────────────────────
+   BIET INTERFACE
+───────────────────────────────────────── */
+.biet-interface {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.biet-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-bid-minus {
+  background: var(--chip-100);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.btn-bid-plus {
+  background: var(--chip-20);
+  flex-shrink: 0;
+}
+
+.biet-value {
+  flex: 1;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10%;
+  padding: 10px 16px;
 }
 
 /* ─────────────────────────────────────────

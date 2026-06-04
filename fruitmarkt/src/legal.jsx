@@ -10,7 +10,7 @@ export const ImpressumContent = () => (
       <address>
         Mohammed Alloush <br />
         Cäsariusstr. 68 <br />
-        60439 Frankfurt am Main <br />
+        53639 Königwsinter <br />
         Deutschland
       </address>
 
@@ -38,7 +38,7 @@ export const DatenschutzContent = () => (
       <address>
         Mohammed Alloush <br />
         Cäsariusstr. 68 <br />
-        60439 Frankfurt am Main <br />
+        53639 Königwsinter <br />
         Deutschland
       </address>
       <p>
