@@ -9,6 +9,7 @@ import GameView from "./GameView";
 
 import { PHASES } from "./constants.js";
 import { ImpressumContent, DatenschutzContent, TermsContent } from "./legal";
+import { RulesContent } from "./rules";
 
 const socket = io(import.meta.env.VITE_SERVER_URL || "http://localhost:3001");
 
@@ -36,17 +37,23 @@ const VolumeControl = ({ volume, setVolume, musicVolume, setMusicVolume }) => {
   );
 };
 
-const LegalFooter = ({ onShowImpressum, onShowDatenschutz, onShowTerms }) => (
+const LegalFooter = ({ onShowImpressum, onShowDatenschutz, onShowTerms, onShowRules }) => (
   <div className="legal-footer">
     <span onClick={onShowImpressum}>Impressum</span>
     <span onClick={onShowDatenschutz}>Datenschutz</span>
     <span onClick={onShowTerms}>Datennutzung</span>
-    <a href='https://ko-fi.com/R1U31ZUDYK' target='_blank'>☕Kofi Support</a>
+    <span onClick={onShowRules}>Regeln</span>
+    <a href="https://ko-fi.com/R1U31ZUDYK" target="_blank">
+      ☕Kofi Support
+    </a>
   </div>
 );
 const CookieBanner = ({ onAccept }) => (
   <div className="cookie-banner">
-    <span>Diese Anwendung verwendet nur technisch notwendige lokale Speicherung <br/>(kein Tracking oder Analytics).</span>
+    <span>
+      Diese Anwendung verwendet nur technisch notwendige lokale Speicherung <br />
+      (kein Tracking oder Analytics).
+    </span>
     <button onClick={onAccept}>OK</button>
   </div>
 );
@@ -74,6 +81,7 @@ function App() {
   const [showDatenschutz, setShowDatenschutz] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [showCookieBanner, setShowCookieBanner] = useState(!localStorage.getItem("cookiesAccepted"));
+  const [showRules, setShowRules] = useState(false);
 
   useEffect(() => {
     socket.on("roomUpdate", (data) => {
@@ -109,7 +117,12 @@ function App() {
       )}
 
       <VolumeControl volume={volume} setVolume={setVolume} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />
-      <LegalFooter onShowImpressum={() => setShowImpressum(true)} onShowDatenschutz={() => setShowDatenschutz(true)} onShowTerms={() => setShowTerms(true)} />
+      <LegalFooter
+        onShowImpressum={() => setShowImpressum(true)}
+        onShowDatenschutz={() => setShowDatenschutz(true)}
+        onShowTerms={() => setShowTerms(true)}
+        onShowRules={() => setShowRules(true)}
+      />
 
       <Dialog header="Impressum" visible={showImpressum} onHide={() => setShowImpressum(false)}>
         <ImpressumContent />
@@ -119,6 +132,9 @@ function App() {
       </Dialog>
       <Dialog header="Nutzungsbedingungen" visible={showTerms} onHide={() => setShowTerms(false)}>
         <TermsContent />
+      </Dialog>
+      <Dialog visible={showRules} onHide={() => setShowRules(false)}>
+        <RulesContent />
       </Dialog>
 
       {showCookieBanner && (
