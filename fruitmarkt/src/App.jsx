@@ -42,10 +42,7 @@ const LegalFooter = ({ onShowImpressum, onShowDatenschutz, onShowTerms, onShowRu
     <span onClick={onShowImpressum}>Impressum</span>
     <span onClick={onShowDatenschutz}>Datenschutz</span>
     <span onClick={onShowTerms}>Datennutzung</span>
-<<<<<<< HEAD
     <span onClick={onShowRules}>Regeln</span>
-=======
->>>>>>> 49cc31438b3b34f6ac796b54601b9aec5d153d84
     <a href="https://ko-fi.com/R1U31ZUDYK" target="_blank">
       ☕Kofi Support
     </a>
