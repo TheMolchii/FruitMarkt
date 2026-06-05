@@ -18,7 +18,7 @@ const StatusBanner = ({ roomData, auctionTimer, winner }) => {
         return { title: `✨ Goldene ${currentCardName} gezogen!`, subtitle: auctionTimer > 0 ? `Noch ${auctionTimer} zum Stoppen` : "" };
 
       case MARKT_PHASE.GOLD_POST:
-        return { title: `⏳ ${currentPlayer} entscheidet wer die Karte bekommt`, subtitle: "" };
+        return { title: `⏳ ${currentPlayer} entscheidet wer die Karte für ${roomData.goldCardStoppedAt} Chips bekommt`, subtitle: "" };
 
       case MARKT_PHASE.GOLD_PAYUP:
         return { title: `🪙 Zahlung für goldene Karte`, subtitle: `Es sollen ${roomData.goldCardStoppedAt} Chips an ${roomData.chipWinner} gezahlt werden` };

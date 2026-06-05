@@ -1,19 +1,32 @@
 const { PHASES, MARKT_PHASE, CHIPS_START, CHIPS } = require("./constants");
 const { FRUITS } = require("./cardData");
-const { nextPlayer, buildDeck, getPlayerById, updateChips, resetIDLE, giveCard, removeCardById, removeCardByFruitId, moveCards, totalChips, wait, calculatePoints, sendMsg } = require("./helpers");
+const {
+  nextPlayer,
+  buildDeck,
+  getPlayerById,
+  updateChips,
+  resetIDLE,
+  giveCard,
+  removeCardById,
+  removeCardByFruitId,
+  moveCards,
+  totalChips,
+  wait,
+  calculatePoints,
+  sendMsg,
+} = require("./helpers");
 
 const startTimer = (room, nextPhase, io, dauer = 3) => {
   clearTimeout(room.server.timerTimeout);
-  room.client.highestBidEndsAt = Date.now() + dauer * 2 * 1000 + 200;
 
-  room.server.timerTimeout = setTimeout(
-    () => {
-      if (Date.now() < room.client.highestBidEndsAt) return;
-      room.client.marktPhase = nextPhase;
-      roomUpdate(io, room);
-    },
-    dauer * 1000 * 2 + 200,
-  );
+  const offset = dauer * (room.client.marktPhase === MARKT_PHASE.AUCTION ? 2 : 1) * 1000 + 200;
+  room.client.highestBidEndsAt = Date.now() + offset;
+
+  room.server.timerTimeout = setTimeout(() => {
+    if (Date.now() < room.client.highestBidEndsAt) return;
+    room.client.marktPhase = nextPhase;
+    roomUpdate(io, room);
+  }, offset);
 };
 
 const roomUpdate = (io, room) => {
@@ -69,14 +82,14 @@ const actionHandlers = {
         //Golden Card logik GOLD_CARD
         room.client.marktPhase = MARKT_PHASE.GOLD_CARD;
         room.client.cardBuyer = socketPlayer.id;
-        startTimer(room, MARKT_PHASE.GOLD_POST, io, process.env.PORT ? 10 : 4);
+        startTimer(room, MARKT_PHASE.GOLD_POST, io, process.env.PORT ? 10 : 10);
       } else if (currentCard.fruitId === 1) {
         // Logik für fruitId 1
         room.client.marktPhase = MARKT_PHASE.BANANA_CARD;
         room.client.bananaPlayer = socketPlayer.id;
         room.client.bananaChips = {};
       } else {
-        if (currentCard.fruitId === 6) {
+        if (currentCard.fruitId === 7) {
           const remaining = room.server.deck.filter((c) => c.fruitId === 6 && !c.golden).length;
           const chipValue = CHIPS[CHIPS.length - 1 - remaining];
 
@@ -313,7 +326,7 @@ const actionHandlers = {
 
   GOLDCARDSTOP: (room, socketPlayer, payload, io) => {
     if (room.client.marktPhase !== MARKT_PHASE.GOLD_CARD) return;
-    room.client.goldCardStoppedAt = Math.ceil((room.client.highestBidEndsAt - Date.now()) / 1000 / 2);
+    room.client.goldCardStoppedAt = Math.ceil((room.client.highestBidEndsAt - Date.now()) / 1000 );
     room.client.cardSeller = socketPlayer.id;
 
     //Stop Timer

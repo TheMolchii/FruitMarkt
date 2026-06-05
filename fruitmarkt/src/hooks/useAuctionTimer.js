@@ -12,7 +12,7 @@ export const useAuctionTimer = (roomData, volume) => {
     }
 
     const tick = () => {
-      const timeLeft = Math.round((roomData.highestBidEndsAt - Date.now()) / 1000 / 2);
+      const timeLeft = Math.round((roomData.highestBidEndsAt - Date.now()) / 1000 / (roomData.marktPhase === MARKT_PHASE.AUCTION ? 2 : 1));
       setAuctionTimer(Math.max(0, timeLeft));
       if (roomData.marktPhase === MARKT_PHASE.AUCTION || roomData.marktPhase === MARKT_PHASE.GOLD_CARD) {
         playSound(`femaleVoice/${timeLeft}.ogg`, volume);
@@ -24,7 +24,7 @@ export const useAuctionTimer = (roomData, volume) => {
     };
 
     tick();
-    const interval = setInterval(tick, 2000);
+    const interval = setInterval(tick, 1000 * (roomData.marktPhase === MARKT_PHASE.AUCTION ? 2 : 1));
     return () => clearInterval(interval);
   }, [roomData.highestBidEndsAt]);
 

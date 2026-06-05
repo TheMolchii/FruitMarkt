@@ -461,8 +461,8 @@ button:disabled {
 
 .chip {
   position: relative;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   display: flex;
   flex-direction: column;
@@ -507,6 +507,34 @@ button:disabled {
 
 .chip.square {
   border-radius: 10%;
+}
+
+/* ─────────────────────────────────────────
+   CHIP BAR
+───────────────────────────────────────── */
+.chip-bar-wrapper {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  background: rgba(255, 250, 243, 0.3);
+  padding: 28px 12px 12px;
+}
+
+.chip-bar-corner {
+  position: absolute;
+  font-size: 0.75rem;
+  font-weight: bold;
+  color: var(--text-muted);
+}
+
+.chip-bar-corner.top-left { top: 6px; left: 10px; }
+.chip-bar-corner.top-right { top: 6px; right: 10px; }
+
+.chip-bar-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
 }
 
 /* ─────────────────────────────────────────
@@ -642,6 +670,25 @@ button:disabled {
   right: 4px;
 }
 
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  background: rgba(255, 250, 243, 0.1);
+  padding: 28px 12px 12px;
+}
+
+.hand-label {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  color: var(--text-muted);
+}
 /* ─────────────────────────────────────────
    HILFKLASSEN
 ───────────────────────────────────────── */
@@ -904,6 +951,10 @@ button:disabled {
 
 /* Listen */
 .legal-page ul {
+  margin: 8px 0 16px;
+  padding-left: 22px;
+}
+.legal-page ol {
   margin: 8px 0 16px;
   padding-left: 22px;
 }

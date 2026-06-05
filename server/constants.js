@@ -26,6 +26,6 @@ const MARKT_PHASE = {
 
 const CHIPS = [0, 10, 20, 50, 100, 200, 500];
 
-const CHIPS_START = { 0: 2, 10: 2, 20: 2, 50: 1, 100: 0, 200: 0, 500: 0 };
+const CHIPS_START = { 0: 2, 10: 3, 20: 1, 50: 1, 100: 0, 200: 0, 500: 0 };
 
 module.exports = { PHASES, MARKT_PHASE, CHIPS, CHIPS_START };
