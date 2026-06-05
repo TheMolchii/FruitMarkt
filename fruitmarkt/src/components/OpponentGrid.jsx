@@ -28,8 +28,6 @@ const OpponentGrid = ({ roomData, myPlayerId }) => (
             ))}
           </div>
           <div className="opponent-card-info">
-            <span> {player.hand?.length ?? 0} 🃏</span>
-            <span>|</span>
             <span>🪙 {Object.values(player.chips).reduce((s, c) => s + c, 0)}</span>
           </div>
         </div>

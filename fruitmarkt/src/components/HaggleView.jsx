@@ -27,8 +27,8 @@ const ChipBlind = ({ chips, isReveal }) => {
   );
 };
 
-const HaggleView = ({ roomData }) => {
-  const isReveal = roomData.marktPhase === MARKT_PHASE.HAGGLEREVEAL;
+const HaggleView = ({ roomData, myPlayer }) => {
+  const isReveal = roomData.marktPhase === MARKT_PHASE.HAGGLEREVEAL && (myPlayer.id === roomData.cardBuyer || myPlayer.id === roomData.cardSeller);
 
   return (
     <div className="haggle-view">

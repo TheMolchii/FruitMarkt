@@ -527,8 +527,14 @@ button:disabled {
   color: var(--text-muted);
 }
 
-.chip-bar-corner.top-left { top: 6px; left: 10px; }
-.chip-bar-corner.top-right { top: 6px; right: 10px; }
+.chip-bar-corner.top-left {
+  top: 6px;
+  left: 10px;
+}
+.chip-bar-corner.top-right {
+  top: 6px;
+  right: 10px;
+}
 
 .chip-bar-chips {
   display: flex;
@@ -576,10 +582,22 @@ button:disabled {
   font-weight: 900;
 }
 
-.einsatzbereich-corner.top-left { top: 4px; left: 8px; }
-.einsatzbereich-corner.top-right { top: 4px; right: 8px; }
-.einsatzbereich-corner.bottom-left { bottom: 4px; left: 8px; }
-.einsatzbereich-corner.bottom-right { bottom: 4px; right: 8px; }
+.einsatzbereich-corner.top-left {
+  top: 4px;
+  left: 8px;
+}
+.einsatzbereich-corner.top-right {
+  top: 4px;
+  right: 8px;
+}
+.einsatzbereich-corner.bottom-left {
+  bottom: 4px;
+  left: 8px;
+}
+.einsatzbereich-corner.bottom-right {
+  bottom: 4px;
+  right: 8px;
+}
 
 /* ─────────────────────────────────────────
    HAGGLE VIEW
@@ -688,6 +706,19 @@ button:disabled {
   font-size: 0.75rem;
   font-weight: bold;
   color: var(--text-muted);
+}
+
+.hand-card-name {
+  max-width: 100%;
+  font-size: 0.55rem;
+  font-weight: bold;
+  text-align: center;
+  line-height: 1;
+  margin-top: 2px;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* ─────────────────────────────────────────
    HILFKLASSEN
@@ -976,6 +1007,94 @@ button:disabled {
 .legal-page a:hover {
   text-decoration: underline;
   opacity: 0.9;
+}
+
+/* ─────────────────────────────────────────
+   TRADE DIALOG
+───────────────────────────────────────── */
+.trade-dialog {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.trade-dialog .p-dialog-header {
+  background: var(--surface);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.trade-dialog .p-dialog-content {
+  background: var(--surface);
+  color: var(--text);
+  padding: 16px;
+  border-radius: 0 0 var(--border-radius) var(--border-radius);
+}
+
+.trade-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.trade-player {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  padding: 12px;
+}
+
+.trade-player-name {
+  margin: 0 0 8px;
+  font-weight: 900;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.trade-fruit-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trade-fruit-button {
+  padding: 10px 12px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 800;
+  border: 1px solid var(--primary-light);
+}
+
+.trade-fruit-button:hover {
+  background: var(--primary-light);
+  opacity: 1;
+}
+
+.trade-fruit-button:active {
+  transform: scale(0.96);
+}
+
+.trade-card {
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.trade-card .hand-card {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.trade-card:hover .hand-card {
+  transform: translateY(-3px);
+  border-color: var(--primary-light);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.trade-card:active .hand-card {
+  transform: scale(0.97);
 }
 
 /* Mobile */

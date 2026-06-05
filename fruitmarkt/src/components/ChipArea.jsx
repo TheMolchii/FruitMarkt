@@ -25,7 +25,7 @@ const ChipArea = ({
               sendAction("SENDCHIPS", { chips: ausgewählt });
               setAusgewählt({});
             }}
-            disabled={ausgewähltAnzahl === 0}
+            disabled={ausgewähltAnzahl === 0 && marktPhase !== "HAGGLE"}
           >
             Senden
           </button>

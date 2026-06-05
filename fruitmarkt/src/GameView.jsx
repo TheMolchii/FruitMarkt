@@ -28,7 +28,6 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
   // STATES
   // ─────────────────────────────────────────
   const [dialogSelPlayerVisible, setDialogSelPlayerV] = useState(false);
-  const [dialogSelCardVisible, setDialogSelCardV] = useState(false);
   const [dialogBananaVisible, setDialogBananaV] = useState(false);
   const [haggleTargetId, setHaggleTargetId] = useState();
 
@@ -57,7 +56,9 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
   const myFruitIds = new Set(myPlayer.hand.filter((c) => !c.golden).map((c) => c.fruitId));
   const haggelbareSpiegler = roomData.players.filter((p) => p.id !== myPlayer.id).filter((p) => p.hand.some((c) => !c.golden && myFruitIds.has(c.fruitId)));
   const haggleTarget = roomData.players.find((p) => p.id === haggleTargetId);
-  const gemeinsameFrüchte = haggleTarget?.hand.filter((c) => !c.golden && myFruitIds.has(c.fruitId)).filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index);
+  const gemeinsameFrüchte = haggleTarget?.hand
+    .filter((c) => !c.golden && myFruitIds.has(c.fruitId))
+    .filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index);
 
   const bananaNegierFrüchte = myPlayer.hand.filter((c) => !c.golden && c.fruitId !== 1).filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index);
 
@@ -132,36 +133,50 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
   // JSX VARIABLEN
   // ─────────────────────────────────────────
   const dialogSelPlayer = (
-    <Dialog header="Spieler auswählen" visible={dialogSelPlayerVisible} onHide={() => setDialogSelPlayerV(false)}>
-      {haggelbareSpiegler.map((p) => (
-        <button
-          key={p.id}
-          onClick={() => {
-            setDialogSelPlayerV(false);
-            setHaggleTargetId(p.id);
-            setDialogSelCardV(true);
-          }}
-        >
-          {p.id}
-        </button>
-      ))}
+    <Dialog header="Handeln mit?" visible={dialogSelPlayerVisible} onHide={() => setDialogSelPlayerV(false)} className="trade-dialog">
+      <div className="trade-dialog-content">
+        {haggelbareSpiegler.map((p) => {
+          const cards = p.hand.filter((c) => !c.golden && myFruitIds.has(c.fruitId)).filter((card, index, self) => self.findIndex((c) => c.fruitId === card.fruitId) === index);
+
+          return (
+            <div key={p.id} className="trade-player">
+              <p className="trade-player-name">{p.id}</p>
+
+              <div className="trade-fruit-grid">
+                {cards.map((card) => {
+                  const buyerCount = myPlayer.hand.filter((c) => c.fruitId === card.fruitId && !c.golden).length;
+                  const sellerCount = p.hand.filter((c) => c.fruitId === card.fruitId && !c.golden).length;
+                  const haggleAmount = Math.min(buyerCount, sellerCount);
+                  return (
+                    <div
+                      key={card.cardId}
+                      className="trade-card"
+                      onClick={() => {
+                        setDialogSelPlayerV(false);
+                        sendAction("HAGGLE", {
+                          targetId: p.id,
+                          fruitId: card.fruitId,
+                        });
+                      }}
+                    >
+                      <div className="hand-card">
+                        <span className="hand-card-corner top-left">{card.value}</span>
+                        <img src={`/fruits/${card.name}.png`} alt={card.name} />
+                        <span className="hand-card-corner bottom-right">{card.value}</span>
+                        <span className="hand-card-name">{card.name}</span>
+                        {haggleAmount > 1 && <span className="opponent-fruit-count">×{haggleAmount}</span>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </Dialog>
   );
-  const dialogSelCard = (
-    <Dialog header="Karte auswählen" visible={dialogSelCardVisible} onHide={() => setDialogSelCardV(false)}>
-      {gemeinsameFrüchte?.map((card) => (
-        <button
-          key={card.cardId}
-          onClick={() => {
-            setDialogSelCardV(false);
-            sendAction("HAGGLE", { targetId: haggleTargetId, fruitId: card.fruitId });
-          }}
-        >
-          {card.name}
-        </button>
-      ))}
-    </Dialog>
-  );
+
   const dialogBanana = (
     <Dialog header="Frucht zum Negieren wählen" visible={dialogBananaVisible} onHide={() => setDialogBananaV(false)}>
       {bananaNegierFrüchte.map((card) => (
@@ -186,7 +201,9 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
   );
   const btnStop = <button onClick={() => sendAction("GOLDCARDSTOP")}>STOP</button>;
   const btnGiveCardMe = <button onClick={() => sendAction("GIVECARD", { cardWinner: myPlayer.id })}>Karte an mich</button>;
-  const btnGiveCardBuyer = <button onClick={() => sendAction("GIVECARD", { cardWinner: giveCardReceiver })}>Karte an {roomData.highestBidder ? roomData.highestBidder : roomData.cardSeller}</button>;
+  const btnGiveCardBuyer = (
+    <button onClick={() => sendAction("GIVECARD", { cardWinner: giveCardReceiver })}>Karte an {roomData.highestBidder ? roomData.highestBidder : roomData.cardSeller}</button>
+  );
   const btnBananaTake = (
     <button
       onClick={() => {
@@ -206,7 +223,6 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
     <div className="gameview">
       <Toast ref={toast} position="bottom-center" />
       {dialogSelPlayer}
-      {dialogSelCard}
       {dialogBanana}
 
       {/* GEGNER GRID */}
@@ -218,7 +234,7 @@ const GameView = ({ roomData, socket, sendAction, message, username, volume, mus
       <AnimatePresence>{chipUpdate && <ChipTransfer data={chipUpdate} />}</AnimatePresence>
 
       {/* HAGGLE */}
-      {(roomData.marktPhase === MARKT_PHASE.HAGGLE || roomData.marktPhase === MARKT_PHASE.HAGGLEREVEAL) && <HaggleView roomData={roomData} />}
+      {(roomData.marktPhase === MARKT_PHASE.HAGGLE || roomData.marktPhase === MARKT_PHASE.HAGGLEREVEAL) && <HaggleView roomData={roomData} myPlayer={myPlayer} />}
 
       {/* Status Banner */}
       <StatusBanner roomData={roomData} auctionTimer={auctionTimer} winner={winner} />

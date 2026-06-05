@@ -36,10 +36,10 @@ const StatusBanner = ({ roomData, auctionTimer, winner }) => {
         return { title: `${roomData.cardWinner} muss ${highestBid}🪙 zahlen!`, subtitle: "" };
 
       case MARKT_PHASE.HAGGLE:
-        return { title: `🤝 Handel läuft...`, subtitle: `${roomData.cardBuyer} kauft von ${roomData.cardSeller}` };
+        return { title: `🤝 Handel läuft...`, subtitle: `${roomData.cardBuyer} kauft ${roomData.currentCards[0].name} von ${roomData.cardSeller}` };
 
       case MARKT_PHASE.HAGGLEREVEAL:
-        return { title: `👀 Angebote werden aufgedeckt!`, subtitle: `${roomData.cardBuyer} vs ${roomData.cardSeller}` };
+        return { title: `👀 Angebote aufgedeckt!`, subtitle: `${roomData.haggleWinner} hat ${roomData.currentCards[0].name} gewonnen` };
 
       case MARKT_PHASE.PAYTIME:
         return { title: `🪙 Chips werden verteilt...`, subtitle: "" };

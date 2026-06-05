@@ -47,8 +47,8 @@ const actionHandlers = {
     room.client.phase = PHASES.PREPARING;
     room.client.marktPhase = MARKT_PHASE.IDLE;
 
-    // room.client.players[0].hand.push(room.server.deck.pop());
-    // room.client.players[1].hand.push(room.server.deck.pop());
+    room.client.players[0].hand.push(room.server.deck.pop());
+    room.client.players[1].hand.push(room.server.deck.pop());
 
     // const players = room.client.players;
     // const chunkSize = Math.ceil(room.server.deck.length / players.length);
@@ -226,36 +226,47 @@ const actionHandlers = {
       const targetChips = isBuyer ? room.client.cardBuyerChips : room.client.cardSellerChips;
 
       // Nicht genug Chips
-      if (!hasChips) return sendMsg(io, "Nicht genug Chips!");
+      if (!hasChips) return sendMsg(io.to(socketPlayer.socketId), "Nicht genug Chips!");
       // Bereits geboten
-      if (Object.keys(targetChips).length > 0) return sendMsg(io, "Bereits geboten!");
+      if (Object.keys(targetChips).length > 0) return sendMsg(io.to(socketPlayer.socketId), "Bereits geboten!");
       // Seller muss auf Buyer warten
       if (!isBuyer && Object.keys(room.client.cardBuyerChips).length === 0) return sendMsg(io, "Warte auf Angebot des Käufers!");
 
       updateChips(targetChips, payload.chips, { loser: socketPlayer.chips });
 
+      if (targetChips === room.client.cardBuyerChips) return;
+
       // Beide haben geboten
-      if (Object.keys(room.client.cardBuyerChips).length > 0 && Object.keys(room.client.cardSellerChips).length > 0) {
+      if (Object.keys(room.client.cardBuyerChips).length > 0 && Object.keys(room.client.cardSellerChips).length >= 0) {
         roomUpdate(io, room);
         (async () => {
           //Warte eine Sekunde vor dem Aufdecken
           await wait(1000);
-          //Karten und Chips für 1 sek aufdecken
+          //Karten und Chips für 2 sek aufdecken
+          const winner = totalChips(room.client.cardBuyerChips) >= totalChips(room.client.cardSellerChips) ? room.client.cardBuyer : room.client.cardSeller;
+          const loser = winner === room.client.cardBuyer ? room.client.cardSeller : room.client.cardBuyer;
+          room.client.haggleWinner = room.client.currentCards[0].fruitId === 1 ? loser : winner;
+
+          const cardWinner = getPlayerById(room, winner);
+          const cardLoser = getPlayerById(room, loser);
+          const buyer = getPlayerById(room, room.client.cardBuyer);
+          const seller = getPlayerById(room, room.client.cardSeller);
+
+          io.to(buyer.socketId).emit("CHIPUPDATE", { chipSender: seller.id, chips: room.client.cardSellerChips, chipReceiver: buyer.id });
+          io.to(seller.socketId).emit("CHIPUPDATE", { chipSender: buyer.id, chips: room.client.cardBuyerChips, chipReceiver: seller.id });
+          updateChips(buyer.chips, room.client.cardSellerChips, { loser: room.client.cardSellerChips });
+          updateChips(seller.chips, room.client.cardBuyerChips, { loser: room.client.cardBuyerChips });
           room.client.marktPhase = MARKT_PHASE.HAGGLEREVEAL;
           roomUpdate(io, room);
 
           await wait(2000);
           //Decide Winner
-          const winner = totalChips(room.client.cardBuyerChips) >= totalChips(room.client.cardSellerChips) ? room.client.cardBuyer : room.client.cardSeller;
-          const cardWinner = getPlayerById(room, winner);
 
-          const buyer = getPlayerById(room, room.client.cardBuyer);
-          const seller = getPlayerById(room, room.client.cardSeller);
-
-          updateChips(buyer.chips, room.client.cardSellerChips, { loser: room.client.cardSellerChips });
-          updateChips(seller.chips, room.client.cardBuyerChips, { loser: room.client.cardBuyerChips });
-
-          moveCards(room.client.currentCards, cardWinner.hand);
+          if (room.client.currentCards[0].fruitId === 1) {
+            moveCards(room.client.currentCards, cardLoser.hand);
+          } else {
+            moveCards(room.client.currentCards, cardWinner.hand);
+          }
 
           //clear room.haggle
           resetIDLE(room);
@@ -326,7 +337,7 @@ const actionHandlers = {
 
   GOLDCARDSTOP: (room, socketPlayer, payload, io) => {
     if (room.client.marktPhase !== MARKT_PHASE.GOLD_CARD) return;
-    room.client.goldCardStoppedAt = Math.ceil((room.client.highestBidEndsAt - Date.now()) / 1000 );
+    room.client.goldCardStoppedAt = Math.ceil((room.client.highestBidEndsAt - Date.now()) / 1000);
     room.client.cardSeller = socketPlayer.id;
 
     //Stop Timer

@@ -49,13 +49,14 @@ const buildDeck = () => {
       }
     }
   } else if (!process.env.PORT) {
-    const testfruit = FRUITS[3];
-    //cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: false });
-    //cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: false });
+    let testfruit = FRUITS[0];
     cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: false });
     cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: false });
-    cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: true });
-    cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: true });
+    cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: false });
+    cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: false });
+    //cards.push({ cardId: cardId++, fruitId: testfruit.id, name: testfruit.name, value: testfruit.value, golden: true });
+
+    
   }
   //return cards;
   return shuffle(cards);
@@ -110,6 +111,7 @@ const resetIDLE = (room) => {
 
   room.client.bananaPlayer = null;
   room.client.bananaChips = {};
+  room.client.haggleWinner = "";
   //room.client.haggle = null;
 };
 
