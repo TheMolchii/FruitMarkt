@@ -47,8 +47,8 @@ const actionHandlers = {
     room.client.phase = PHASES.PREPARING;
     room.client.marktPhase = MARKT_PHASE.IDLE;
 
-    room.client.players[0].hand.push(room.server.deck.pop());
-    room.client.players[1].hand.push(room.server.deck.pop());
+    //room.client.players[0].hand.push(room.server.deck.pop());
+    //room.client.players[1].hand.push(room.server.deck.pop());
 
     // const players = room.client.players;
     // const chunkSize = Math.ceil(room.server.deck.length / players.length);
