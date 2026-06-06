@@ -45,7 +45,7 @@ const ChipArea = ({
     </span>
     <div className="chip-bar-chips">
       {Object.entries(verfügbareChips).map(([value, count]) => {
-        if (count >= 0) return (
+        if (count > 0) return (
           <Chip key={value} wert={Number(value)} count={count} disabled={!chipBarActive} marktPhase={marktPhase} />
         );
       })}
